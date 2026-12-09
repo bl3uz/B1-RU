@@ -9,9 +9,9 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-bar: rgba(8, 9, 13, 0.88);
-      --bg-win: rgba(12, 13, 18, 0.78);
-      --bg-header: rgba(18, 20, 27, 0.92);
+      --bg-bar: rgba(8, 9, 13, 0.9);
+      --bg-win: rgba(11, 12, 17, 0.82);
+      --bg-header: rgba(17, 19, 26, 0.94);
       --border-active: #ffffff;
       --border-inactive: rgba(255, 255, 255, 0.22);
       --accent: #7aa2f7;
@@ -21,23 +21,10 @@
       --font-pixel: "Silkscreen", "JetBrains Mono", monospace;
     }
 
-    /* Theme overrides synced with built-in wallpapers */
-    body[data-theme="saturn"] {
-      --border-active: #ffffff;
-      --accent: #a8b5ff;
-    }
-    body[data-theme="dunes"] {
-      --border-active: #89b4fa;
-      --accent: #89b4fa;
-    }
-    body[data-theme="tokyonight"] {
-      --border-active: #7dcfff;
-      --accent: #bb9af7;
-    }
-    body[data-theme="matrix"] {
-      --border-active: #38bdf8;
-      --accent: #38bdf8;
-    }
+    body[data-theme="saturn"] { --border-active: #ffffff; --accent: #a8b5ff; }
+    body[data-theme="dunes"] { --border-active: #89b4fa; --accent: #89b4fa; }
+    body[data-theme="tokyonight"] { --border-active: #7dcfff; --accent: #bb9af7; }
+    body[data-theme="matrix"] { --border-active: #38bdf8; --accent: #38bdf8; }
 
     * { box-sizing: border-box; user-select: none; }
     html, body {
@@ -52,152 +39,91 @@
 
     body.interacting iframe { pointer-events: none; }
 
-    /* ================= BACKGROUND LAYER ================= */
     #bg-layer {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      overflow: hidden;
-      background: #040406;
+      position: fixed; inset: 0; z-index: 0;
+      overflow: hidden; background: #040406;
     }
     #bg-canvas, #bg-img, #bg-iframe {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      border: none;
-      display: none;
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      border: none; display: none;
     }
     #bg-img { object-fit: cover; }
     #bg-iframe { pointer-events: none; }
     #bg-layer.interactive-bg #bg-iframe { pointer-events: auto; }
 
-    /* ================= QUICKSHELL TOP BAR ================= */
     #topbar {
-      position: fixed;
-      top: 0; left: 0; right: 0;
-      height: 30px;
+      position: fixed; top: 0; left: 0; right: 0; height: 30px;
       background: var(--bg-bar);
       backdrop-filter: blur(10px);
-      border-bottom: 1px solid rgba(255,255,255,0.12);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 10px;
-      z-index: 9000;
-      font-size: 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.14);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 10px; z-index: 9000; font-size: 12px;
+      gap: 8px; overflow-x: auto;
     }
-
-    .bar-group { display: flex; align-items: center; gap: 4px; }
+    #topbar::-webkit-scrollbar { display: none; }
+    .bar-group { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
 
     .bar-btn {
-      background: transparent;
-      border: 1px solid transparent;
-      color: var(--text);
-      padding: 2px 8px;
-      cursor: pointer;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: background 0.12s, border-color 0.12s;
+      background: transparent; border: 1px solid transparent;
+      color: var(--text); padding: 2px 7px; cursor: pointer;
+      font-family: var(--font-mono); font-size: 12px;
+      display: inline-flex; align-items: center; gap: 5px;
+      white-space: nowrap;
     }
     .bar-btn:hover { background: rgba(255,255,255,0.1); }
     .bar-btn.brand {
-      font-weight: 700;
-      color: #fff;
-      border-right: 1px solid rgba(255,255,255,0.15);
-      margin-right: 4px;
-      padding-right: 10px;
+      font-weight: 700; color: #fff;
+      border-right: 1px solid rgba(255,255,255,0.16);
+      margin-right: 3px; padding-right: 9px;
     }
+    .bar-btn.timer-running { color: #9ece6a; }
+    .bar-btn.timer-done { color: #f7768e; font-weight: 700; }
 
     .ws-btn {
-      width: 22px; height: 22px;
-      display: grid; place-items: center;
-      background: transparent;
-      border: 1px solid transparent;
-      color: var(--text-dim);
-      font-family: var(--font-mono);
-      font-size: 12px;
-      cursor: pointer;
-      position: relative;
+      width: 22px; height: 22px; display: grid; place-items: center;
+      background: transparent; border: 1px solid transparent;
+      color: var(--text-dim); font-family: var(--font-mono); font-size: 12px;
+      cursor: pointer; position: relative;
     }
     .ws-btn:hover { color: #fff; background: rgba(255,255,255,0.08); }
-    .ws-btn.active {
-      color: #040406;
-      background: var(--border-active);
-      font-weight: 700;
-    }
+    .ws-btn.active { color: #040406; background: var(--border-active); font-weight: 700; }
     .ws-btn.has-wins:not(.active)::after {
-      content: "";
-      position: absolute;
-      bottom: 1px;
-      width: 4px; height: 4px;
-      background: var(--accent);
+      content: ""; position: absolute; bottom: 1px;
+      width: 4px; height: 4px; background: var(--accent);
     }
 
-    .bar-sep {
-      width: 1px; height: 14px;
-      background: rgba(255,255,255,0.16);
-      margin: 0 4px;
-    }
+    .bar-sep { width: 1px; height: 14px; background: rgba(255,255,255,0.16); margin: 0 3px; }
 
-    /* ================= /cobalt SYSTEM DASHBOARD POPUP ================= */
     #dashboard-pop {
-      position: fixed;
-      top: 36px; left: 10px;
-      width: 310px;
-      background: rgba(9, 10, 14, 0.94);
+      position: fixed; top: 36px; left: 10px; width: 310px;
+      background: rgba(9, 10, 14, 0.95);
       backdrop-filter: blur(16px);
       border: 2px solid var(--border-active);
-      padding: 14px;
-      z-index: 9500;
-      display: none;
+      padding: 14px; z-index: 9500; display: none;
       box-shadow: 0 18px 40px rgba(0,0,0,0.65);
     }
     #dashboard-pop.open { display: block; }
     .dash-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      margin-bottom: 12px;
-      border-bottom: 1px solid rgba(255,255,255,0.12);
-      padding-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: baseline;
+      margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.12); padding-bottom: 8px;
     }
     .dash-head .handle { font-family: var(--font-pixel); font-size: 15px; color: #fff; }
-    .dash-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .dash-card {
-      border: 1px solid rgba(255,255,255,0.16);
-      padding: 10px;
-      background: rgba(255,255,255,0.03);
-    }
+    .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .dash-card { border: 1px solid rgba(255,255,255,0.16); padding: 10px; background: rgba(255,255,255,0.03); }
     .dash-lbl { font-size: 11px; color: var(--text-dim); margin-bottom: 4px; }
     .dash-val { font-size: 16px; font-weight: 700; color: #fff; }
     .dash-foot {
-      margin-top: 10px;
-      padding-top: 8px;
-      border-top: 1px solid rgba(255,255,255,0.12);
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      color: var(--text-dim);
+      margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.12);
+      display: flex; justify-content: space-between; font-size: 11px; color: var(--text-dim);
     }
 
-    /* ================= WINDOWS LAYER (HYPRLAND 0px SHARP) ================= */
     #windows-layer {
-      position: fixed;
-      inset: 30px 0 0 0;
-      z-index: 100;
-      pointer-events: none;
+      position: fixed; inset: 30px 0 0 0; z-index: 100; pointer-events: none;
     }
 
     @keyframes hyprSlideUp {
-      from { opacity: 0; transform: translateY(22px) scale(0.98); }
+      from { opacity: 0; transform: translateY(20px) scale(0.985); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
@@ -207,357 +133,242 @@
       backdrop-filter: blur(14px);
       border: 2px solid var(--border-inactive);
       border-radius: 0;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
+      display: flex; flex-direction: column; overflow: hidden;
       pointer-events: auto;
-      animation: hyprSlideUp 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-      transition: left 0.16s cubic-bezier(0.16, 1, 0.3, 1),
-                  top 0.16s cubic-bezier(0.16, 1, 0.3, 1),
-                  width 0.16s cubic-bezier(0.16, 1, 0.3, 1),
-                  height 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+      animation: hyprSlideUp 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: left 0.15s cubic-bezier(0.16, 1, 0.3, 1),
+                  top 0.15s cubic-bezier(0.16, 1, 0.3, 1),
+                  width 0.15s cubic-bezier(0.16, 1, 0.3, 1),
+                  height 0.15s cubic-bezier(0.16, 1, 0.3, 1),
                   border-color 0.12s;
     }
     .window.no-anim { transition: border-color 0.12s; }
-    .window.active { border-color: var(--border-active); box-shadow: 0 14px 40px rgba(0,0,0,0.6); }
+    .window.active { border-color: var(--border-active); box-shadow: 0 14px 40px rgba(0,0,0,0.65); }
     .window.hidden-ws { display: none; }
-    .window.maximized {
-      left: 0 !important; top: 0 !important;
-      width: 100% !important; height: 100% !important;
-    }
+    .window.maximized { left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; }
 
     .win-titlebar {
-      height: 28px;
-      background: var(--bg-header);
-      border-bottom: 1px solid rgba(255,255,255,0.1);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 8px;
-      cursor: grab;
-      flex-shrink: 0;
-      font-size: 12px;
+      height: 28px; background: var(--bg-header);
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 8px; cursor: grab; flex-shrink: 0; font-size: 12px;
     }
     .win-titlebar:active { cursor: grabbing; }
     .win-title { display: flex; align-items: center; gap: 8px; color: var(--text); overflow: hidden; white-space: nowrap; }
-    .win-badge { font-size: 10px; color: var(--accent); border: 1px solid rgba(255,255,255,0.2); padding: 0 4px; }
-    .win-controls { display: flex; gap: 4px; }
+    .win-badge { font-size: 10px; color: var(--accent); border: 1px solid rgba(255,255,255,0.22); padding: 0 4px; }
+    .win-controls { display: flex; gap: 4px; align-items: center; }
+
     .win-ctrl {
       background: transparent;
-      border: 1px solid rgba(255,255,255,0.18);
+      border: 1px solid rgba(255,255,255,0.2);
       color: var(--text-dim);
-      width: 20px; height: 18px;
-      font-family: var(--font-mono);
-      font-size: 11px;
+      width: 22px; height: 20px;
+      padding: 0;
       cursor: pointer;
-      display: grid; place-items: center;
-    }
-    .win-ctrl:hover { color: #fff; border-color: #fff; background: rgba(255,255,255,0.1); }
-    .win-ctrl.close:hover { background: #f7768e; border-color: #f7768e; color: #000; }
-
-    .win-body {
-      flex: 1;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      position: relative;
-      user-select: text;
-    }
-
-    .win-resize {
-      position: absolute;
-      right: 0; bottom: 0;
-      width: 14px; height: 14px;
-      cursor: nwse-resize;
-      z-index: 5;
-    }
-
-    /* ================= ROFI LAUNCHER (Zei Split Style) ================= */
-    #rofi-overlay {
-      position: fixed;
-      inset: 30px 0 0 0;
-      background: rgba(0, 0, 0, 0.45);
-      backdrop-filter: blur(4px);
-      z-index: 9400;
-      display: none;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+    }
+    .win-ctrl svg { width: 11px; height: 11px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: square; }
+    .win-ctrl:hover { color: #fff; border-color: #fff; background: rgba(255,255,255,0.12); }
+    .win-ctrl.is-floating { color: var(--accent); border-color: var(--accent); }
+    .win-ctrl.close:hover { background: #f7768e; border-color: #f7768e; color: #050507; }
+
+    .win-body {
+      flex: 1; overflow: hidden; display: flex; flex-direction: column;
+      position: relative; user-select: text;
+    }
+    .win-resize { position: absolute; right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize; z-index: 5; }
+
+    #rofi-overlay {
+      position: fixed; inset: 30px 0 0 0;
+      background: rgba(0, 0, 0, 0.48); backdrop-filter: blur(4px);
+      z-index: 9400; display: none; align-items: center; justify-content: center;
     }
     #rofi-overlay.open { display: flex; }
-
     #rofi-box {
-      width: 680px;
-      max-width: 94vw;
-      height: 360px;
-      background: #08090c;
-      border: 2px solid var(--border-active);
-      display: grid;
-      grid-template-columns: 260px 1fr;
+      width: 680px; max-width: 94vw; height: 360px;
+      background: #08090c; border: 2px solid var(--border-active);
+      display: grid; grid-template-columns: 260px 1fr;
       box-shadow: 0 24px 60px rgba(0,0,0,0.8);
     }
     .rofi-art {
       border-right: 1px solid rgba(255,255,255,0.15);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 14px;
-      background: #050507;
-      overflow: hidden;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 14px; background: #050507; overflow: hidden;
     }
-    .rofi-art pre {
-      margin: 0;
-      font-size: 9px;
-      line-height: 1.05;
-      color: #d8dee9;
-      text-align: center;
-    }
-    .rofi-art .art-sub {
-      margin-top: 10px;
-      font-size: 11px;
-      color: var(--text-dim);
-      font-family: var(--font-pixel);
-    }
-    .rofi-right {
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
+    .rofi-art pre { margin: 0; font-size: 9px; line-height: 1.05; color: #d8dee9; text-align: center; }
+    .rofi-art .art-sub { margin-top: 10px; font-size: 11px; color: var(--text-dim); font-family: var(--font-pixel); }
+    .rofi-right { display: flex; flex-direction: column; overflow: hidden; }
     #rofi-input {
-      background: #0d0e13;
-      border: none;
-      border-bottom: 1px solid rgba(255,255,255,0.18);
-      padding: 12px 14px;
-      color: #fff;
-      font-family: var(--font-mono);
-      font-size: 14px;
-      outline: none;
-      user-select: text;
+      background: #0d0e13; border: none; border-bottom: 1px solid rgba(255,255,255,0.18);
+      padding: 12px 14px; color: #fff; font-family: var(--font-mono); font-size: 14px;
+      outline: none; user-select: text;
     }
-    #rofi-list {
-      flex: 1;
-      overflow-y: auto;
-      padding: 6px;
-    }
+    #rofi-list { flex: 1; overflow-y: auto; padding: 6px; }
     .rofi-item {
-      padding: 8px 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      cursor: pointer;
-      color: var(--text-dim);
+      padding: 8px 10px; display: flex; align-items: center; justify-content: space-between;
+      cursor: pointer; color: var(--text-dim);
     }
-    .rofi-item.selected, .rofi-item:hover {
-      background: #ffffff;
-      color: #050507;
-      font-weight: 700;
-    }
+    .rofi-item.selected, .rofi-item:hover { background: #ffffff; color: #050507; font-weight: 700; }
     .rofi-item .r-hint { font-size: 11px; opacity: 0.7; }
 
-    /* ================= KITTY TERMINAL ================= */
     .kitty-wrap {
-      flex: 1;
-      background: rgba(6, 7, 10, 0.72);
-      color: #e5e9f0;
-      padding: 10px 12px;
-      overflow-y: auto;
-      font-size: 12.5px;
-      line-height: 1.45;
-      cursor: text;
+      flex: 1; background: rgba(6, 7, 10, 0.75); color: #e5e9f0;
+      padding: 10px 12px; overflow-y: auto; font-size: 12.5px; line-height: 1.45; cursor: text;
     }
     .term-line { white-space: pre-wrap; word-break: break-word; }
-    .tide-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-top: 4px;
-    }
+    .tide-row { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
     .tide-left { display: flex; align-items: center; flex: 1; gap: 8px; }
-    .tide-pill {
-      background: var(--accent);
-      color: #050507;
-      font-weight: 700;
-      padding: 0 7px;
-      font-size: 11.5px;
-    }
-    .tide-dir {
-      background: #2e3440;
-      color: #eceff4;
-      padding: 0 7px;
-      font-size: 11.5px;
-    }
-    .tide-time {
-      background: #1b1e28;
-      color: var(--text-dim);
-      padding: 0 6px;
-      font-size: 11px;
-    }
+    .tide-pill { background: var(--accent); color: #050507; font-weight: 700; padding: 0 7px; font-size: 11.5px; }
+    .tide-dir { background: #2e3440; color: #eceff4; padding: 0 7px; font-size: 11.5px; }
+    .tide-time { background: #1b1e28; color: var(--text-dim); padding: 0 6px; font-size: 11px; }
     .term-input {
-      flex: 1;
-      background: transparent;
-      border: none;
-      outline: none;
-      color: #fff;
-      font-family: inherit;
-      font-size: inherit;
-      user-select: text;
+      flex: 1; background: transparent; border: none; outline: none;
+      color: #fff; font-family: inherit; font-size: inherit; user-select: text;
     }
 
-    .fastfetch-grid {
-      display: flex;
-      gap: 18px;
-      align-items: flex-start;
-      margin: 6px 0 10px;
-      flex-wrap: wrap;
-    }
+    .fastfetch-grid { display: flex; gap: 18px; align-items: flex-start; margin: 6px 0 10px; flex-wrap: wrap; }
     .ff-logo { margin: 0; line-height: 1.15; font-size: 11.5px; }
     .ff-info { font-size: 12px; line-height: 1.45; }
     .ff-swatches { display: flex; margin-top: 6px; }
     .ff-swatches span { width: 16px; height: 12px; display: inline-block; }
 
-    /* ================= WALLPAPER / WEB BG SWITCHER APP ================= */
+    .media-app {
+      flex: 1; background: rgba(7, 8, 12, 0.92); color: var(--text);
+      padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
+    }
+    .media-section {
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.02);
+      padding: 10px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .media-sec-head {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11.5px; color: var(--text-dim);
+      border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 6px;
+    }
+    .media-sec-head b { color: #fff; }
+    .m-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .m-btn {
+      background: #0d0f16; border: 1px solid rgba(255,255,255,0.22);
+      color: #fff; padding: 4px 9px; font-family: var(--font-mono); font-size: 11.5px;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .m-btn:hover { border-color: #fff; background: rgba(255,255,255,0.1); }
+    .m-btn.active { background: var(--accent); color: #040406; border-color: var(--accent); font-weight: 700; }
+    .m-input {
+      flex: 1; min-width: 150px; background: #040406;
+      border: 1px solid rgba(255,255,255,0.22); color: #fff;
+      padding: 5px 8px; font-family: var(--font-mono); font-size: 11.5px; outline: none; user-select: text;
+    }
+    .m-input:focus { border-color: var(--accent); }
+    .m-chip {
+      background: #0c0e14; border: 1px solid rgba(255,255,255,0.18);
+      color: var(--text-dim); padding: 3px 7px; font-size: 11px;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .m-chip.active { border-color: #fff; color: #fff; background: rgba(255,255,255,0.08); }
+    .m-chip .del { color: #f7768e; cursor: pointer; }
+    .m-prog-wrap {
+      display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-dim);
+    }
+    .m-prog-bar {
+      flex: 1; height: 6px; background: #141722; border: 1px solid rgba(255,255,255,0.16);
+      position: relative; cursor: pointer;
+    }
+    .m-prog-fill { height: 100%; width: 0%; background: var(--accent); }
+    .cava-canvas {
+      width: 100%; height: 84px; background: #040508;
+      border: 1px solid rgba(255,255,255,0.14); display: block;
+    }
+
     .wp-app {
-      flex: 1;
-      background: rgba(10, 11, 16, 0.92);
-      padding: 14px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
+      flex: 1; background: rgba(10, 11, 16, 0.92); padding: 14px;
+      overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
     }
     .wp-add-box {
-      border: 1px solid rgba(255,255,255,0.2);
-      padding: 12px;
-      background: rgba(255,255,255,0.03);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+      border: 1px solid rgba(255,255,255,0.2); padding: 12px;
+      background: rgba(255,255,255,0.03); display: flex; flex-direction: column; gap: 8px;
     }
-    .wp-form-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+    .wp-form-row { display: flex; gap: 8px; flex-wrap: wrap; }
     .wp-input, .wp-select {
-      background: #050507;
-      border: 1px solid rgba(255,255,255,0.24);
-      color: #fff;
-      padding: 7px 10px;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      outline: none;
-      user-select: text;
+      background: #050507; border: 1px solid rgba(255,255,255,0.24);
+      color: #fff; padding: 7px 10px; font-family: var(--font-mono); font-size: 12px;
+      outline: none; user-select: text;
     }
     .wp-input:focus { border-color: var(--accent); }
     .wp-btn {
-      background: #fff;
-      color: #000;
-      border: none;
-      padding: 7px 14px;
-      font-family: var(--font-mono);
-      font-weight: 700;
-      font-size: 12px;
-      cursor: pointer;
+      background: #fff; color: #000; border: none; padding: 7px 14px;
+      font-family: var(--font-mono); font-weight: 700; font-size: 12px; cursor: pointer;
     }
     .wp-btn:hover { background: var(--accent); }
-    .wp-btn.sec {
-      background: transparent;
-      color: #fff;
-      border: 1px solid rgba(255,255,255,0.28);
-    }
-
-    .wp-cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
-      gap: 10px;
-    }
+    .wp-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
     .wp-card {
-      border: 2px solid rgba(255,255,255,0.16);
-      background: #06070a;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      position: relative;
+      border: 2px solid rgba(255,255,255,0.16); background: #06070a;
+      cursor: pointer; display: flex; flex-direction: column; overflow: hidden;
     }
     .wp-card:hover { border-color: rgba(255,255,255,0.6); }
     .wp-card.active { border-color: var(--border-active); }
     .wp-thumb {
-      height: 90px;
-      display: grid;
-      place-items: center;
-      font-size: 24px;
-      background-size: cover;
-      background-position: center;
+      height: 86px; display: grid; place-items: center; font-size: 24px;
+      background-size: cover; background-position: center;
       border-bottom: 1px solid rgba(255,255,255,0.12);
     }
-    .wp-meta {
-      padding: 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-      font-size: 11px;
-    }
+    .wp-meta { padding: 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11px; }
     .wp-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-    .wp-del {
-      background: transparent;
-      border: none;
-      color: #f7768e;
-      cursor: pointer;
-      font-family: var(--font-mono);
-      font-size: 12px;
-    }
+    .wp-del { background: transparent; border: none; color: #f7768e; cursor: pointer; font-family: var(--font-mono); font-size: 12px; }
 
-    /* ================= BANGER BROWSER ================= */
     .browser-shell {
-      display: flex; flex-direction: column;
-      height: 100%; background: #ffffff; color: #202124;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex; flex-direction: column; height: 100%;
+      background: #0a0b10; color: var(--text); font-family: var(--font-mono);
     }
     .browser-tabs {
-      background: #dee1e6; display: flex; align-items: flex-end;
-      padding: 5px 8px 0; gap: 4px; overflow-x: auto; flex-shrink: 0;
+      background: #07080c; border-bottom: 1px solid rgba(255,255,255,0.12);
+      display: flex; align-items: center; padding: 4px 8px 0; gap: 4px; overflow-x: auto; flex-shrink: 0;
     }
     .b-tab {
-      max-width: 180px; min-width: 105px; height: 28px;
-      background: rgba(255,255,255,0.5); padding: 0 8px;
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      font-size: 12px; color: #3c4043; cursor: pointer;
+      max-width: 185px; min-width: 105px; height: 26px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); border-bottom: none;
+      padding: 0 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      font-size: 11.5px; color: var(--text-dim); cursor: pointer;
     }
-    .b-tab.active { background: #fff; color: #202124; font-weight: 600; }
+    .b-tab.active { background: #11131b; color: #fff; border-color: rgba(255,255,255,0.3); font-weight: 700; }
     .b-tab-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .b-tab-close { border: none; background: transparent; cursor: pointer; font-size: 11px; color: #5f6368; }
-    .b-new-tab { border: none; background: transparent; cursor: pointer; font-size: 16px; padding: 2px 7px; color: #3c4043; }
+    .b-tab-close { border: none; background: transparent; cursor: pointer; font-size: 11px; color: var(--text-dim); }
+    .b-tab-close:hover { color: #f7768e; }
+    .b-new-tab { border: none; background: transparent; cursor: pointer; font-size: 15px; padding: 2px 7px; color: var(--text-dim); }
+    .b-new-tab:hover { color: #fff; }
 
     .browser-nav {
-      background: #fff; border-bottom: 1px solid #e0e2e6;
+      background: #11131b; border-bottom: 1px solid rgba(255,255,255,0.14);
       padding: 5px 8px; display: flex; align-items: center; gap: 6px; flex-shrink: 0;
     }
     .nav-btn {
-      width: 28px; height: 28px; border: 1px solid #e0e2e6;
-      background: #f8f9fa; cursor: pointer; font-size: 13px; color: #3c4043;
+      width: 28px; height: 28px; border: 1px solid rgba(255,255,255,0.18);
+      background: #090a0f; cursor: pointer; font-size: 13px; color: var(--text); font-family: var(--font-mono);
     }
-    .nav-btn:hover { background: #e8eaed; }
+    .nav-btn:hover { border-color: #fff; }
     .url-bar {
-      flex: 1; height: 30px; border: 1px solid #dfe1e5; background: #f1f3f4;
-      padding: 0 12px; font-size: 13px; color: #202124; outline: none; user-select: text;
+      flex: 1; height: 28px; border: 1px solid rgba(255,255,255,0.2); background: #050608;
+      padding: 0 10px; font-size: 12px; color: #fff; font-family: var(--font-mono); outline: none; user-select: text;
     }
-    .url-bar:focus { background: #fff; border-color: #1a73e8; }
+    .url-bar:focus { border-color: var(--accent); }
     .set-bg-btn {
-      background: #11131a; color: #fff; border: none; padding: 6px 10px;
-      font-size: 11px; cursor: pointer; font-family: var(--font-mono); white-space: nowrap;
+      background: var(--accent); color: #050507; border: none; padding: 6px 10px;
+      font-size: 11px; font-weight: 700; cursor: pointer; font-family: var(--font-mono); white-space: nowrap;
     }
-    .set-bg-btn:hover { background: #3584e4; }
+    .set-bg-btn:hover { background: #fff; }
 
-    .browser-viewport { flex: 1; overflow-y: auto; position: relative; background: #fff; }
-    .browser-viewport iframe { width: 100%; height: 100%; border: none; display: block; }
+    .browser-viewport { flex: 1; overflow-y: auto; position: relative; background: #0a0b10; }
 
     .banger-home {
       min-height: 100%; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; padding: 24px 18px 50px;
+      align-items: center; justify-content: center; padding: 24px 18px 40px;
     }
-    .banger-logo { font-size: 62px; font-weight: 700; letter-spacing: -2px; margin-bottom: 20px; }
+    .banger-logo { font-size: 56px; font-weight: 700; letter-spacing: -2px; margin-bottom: 14px; font-family: var(--font-pixel); }
     .banger-logo span:nth-child(1), .banger-logo-sm span:nth-child(1) { color: #4285F4; }
     .banger-logo span:nth-child(2), .banger-logo-sm span:nth-child(2) { color: #EA4335; }
     .banger-logo span:nth-child(3), .banger-logo-sm span:nth-child(3) { color: #FBBC05; }
@@ -566,58 +377,79 @@
     .banger-logo span:nth-child(6), .banger-logo-sm span:nth-child(6) { color: #EA4335; }
 
     .banger-search-box {
-      width: 100%; max-width: 520px; height: 42px;
-      border: 1px solid #dfe1e5; border-radius: 999px;
-      display: flex; align-items: center; padding: 0 16px; gap: 10px; background: #fff;
+      width: 100%; max-width: 540px; height: 40px;
+      border: 1px solid rgba(255,255,255,0.28);
+      display: flex; align-items: center; padding: 0 12px; gap: 10px; background: #050608;
     }
-    .banger-search-box input { flex: 1; border: none; outline: none; font-size: 15px; user-select: text; }
-    .banger-btns { margin-top: 18px; display: flex; gap: 10px; }
+    .banger-search-box:focus-within { border-color: var(--accent); }
+    .banger-search-box input {
+      flex: 1; border: none; outline: none; background: transparent;
+      font-size: 13.5px; color: #fff; font-family: var(--font-mono); user-select: text;
+    }
+    .banger-btns { margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
     .banger-btn {
-      background: #f8f9fa; border: 1px solid #dadce0; color: #3c4043;
-      font-size: 13px; padding: 8px 16px; cursor: pointer;
+      background: #12141d; border: 1px solid rgba(255,255,255,0.22); color: #eceff4;
+      font-size: 12px; font-family: var(--font-mono); padding: 7px 14px; cursor: pointer;
     }
-    .banger-serp-header { padding: 12px 18px; border-bottom: 1px solid #ebebeb; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-    .banger-logo-sm { font-size: 24px; font-weight: 700; cursor: pointer; }
+    .banger-btn:hover { border-color: #fff; background: rgba(255,255,255,0.1); }
+    .banger-bangs {
+      margin-top: 18px; font-size: 11px; color: var(--text-dim);
+      display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;
+    }
+    .bang-pill {
+      border: 1px solid rgba(255,255,255,0.16); padding: 2px 7px; cursor: pointer;
+    }
+    .bang-pill:hover { border-color: var(--accent); color: #fff; }
+
+    .banger-serp-header {
+      padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.12);
+      display: flex; align-items: center; gap: 16px; flex-wrap: wrap; background: #0d0e15;
+    }
+    .banger-logo-sm { font-size: 20px; font-weight: 700; cursor: pointer; font-family: var(--font-pixel); }
     .banger-serp-body { max-width: 680px; padding: 16px 20px 36px; }
     .google-bridge-card {
-      background: #f8f9fa; border: 1px solid #dadce0; padding: 12px 14px;
+      background: #12141e; border: 1px solid var(--accent); padding: 12px 14px;
       margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
     }
-    .google-open-btn { background: #1a73e8; color: #fff; padding: 7px 14px; font-size: 12.5px; text-decoration: none; font-weight: 600; }
-    .serp-item { margin-bottom: 18px; }
-    .serp-cite { font-size: 12px; color: #202124; }
-    .serp-title { font-size: 18px; color: #1a0dab; text-decoration: none; cursor: pointer; }
-    .serp-title:hover { text-decoration: underline; }
-    .serp-snippet { font-size: 13.5px; color: #4d5156; line-height: 1.45; }
+    .google-open-btn {
+      background: var(--accent); color: #050507; padding: 7px 14px;
+      font-size: 12px; text-decoration: none; font-weight: 700;
+    }
+    .google-open-btn:hover { background: #fff; }
+    .serp-item {
+      margin-bottom: 16px; padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .serp-cite { font-size: 11px; color: #9ece6a; margin-bottom: 2px; word-break: break-all; }
+    .serp-title { font-size: 15px; font-weight: 700; color: #7aa2f7; text-decoration: none; cursor: pointer; }
+    .serp-title:hover { text-decoration: underline; color: #fff; }
+    .serp-snippet { font-size: 12.5px; color: #a9b1d6; line-height: 1.5; margin-top: 4px; }
 
-    /* ================= FILES & NOTES ================= */
     .files-wrap {
       flex: 1; padding: 14px; background: rgba(9, 10, 14, 0.85);
       display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
       grid-auto-rows: max-content; gap: 10px; overflow-y: auto;
     }
     .file-card {
-      border: 1px solid rgba(255,255,255,0.12);
-      padding: 10px 6px; display: flex; flex-direction: column;
-      align-items: center; gap: 6px; text-align: center; font-size: 11.5px; cursor: pointer;
+      border: 1px solid rgba(255,255,255,0.14); padding: 10px 6px;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      text-align: center; font-size: 11.5px; cursor: pointer;
     }
     .file-card:hover { border-color: #fff; background: rgba(255,255,255,0.06); }
     .notes-area {
-      flex: 1; width: 100%; background: rgba(8, 9, 13, 0.85); color: #eceff4;
+      flex: 1; width: 100%; background: rgba(8, 9, 13, 0.88); color: #eceff4;
       border: none; outline: none; padding: 14px; font-family: var(--font-mono);
       font-size: 13px; line-height: 1.55; resize: none; user-select: text;
     }
   </style>
 </head>
 <body data-theme="saturn">
-  <!-- Dynamic Wallpaper Layer -->
   <div id="bg-layer">
     <canvas id="bg-canvas"></canvas>
     <img id="bg-img" alt="Cobalt OS Wallpaper" />
     <iframe id="bg-iframe" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
   </div>
 
-  <!-- Quickshell Top Bar -->
   <div id="topbar">
     <div class="bar-group">
       <button class="bar-btn brand" id="cobalt-btn" title="System Dashboard">/cobalt</button>
@@ -634,25 +466,28 @@
       <button class="bar-btn" id="rofi-trigger" title="App Launcher (Alt+Space)">[Apps]</button>
       <button class="bar-btn" data-launch="kitty">[Kitty]</button>
       <button class="bar-btn" data-launch="browser">[Banger]</button>
-      <button class="bar-btn" data-launch="wallpapers">[BG Switcher]</button>
+      <button class="bar-btn" data-launch="media">[Media]</button>
+      <button class="bar-btn" data-launch="wallpapers">[BG]</button>
     </div>
     <div class="bar-group">
-      <button class="bar-btn" id="interact-bg-btn" title="Allow clicking inside live Web URL background" style="display:none;color:var(--accent);">[Interact BG: OFF]</button>
-      <button class="bar-btn" id="vol-btn">VOL:100%</button>
+      <button class="bar-btn" id="interact-bg-btn" style="display:none;color:var(--accent);">[Interact BG: OFF]</button>
+      <button class="bar-btn" id="timer-btn" title="Focus Timer: Click to Start/Pause">⏱ 25:00</button>
+      <button class="bar-btn" id="timer-reset" title="Reset Focus Timer" style="padding:2px 4px;color:var(--text-dim);">↺</button>
       <div class="bar-sep"></div>
-      <span class="bar-btn" id="clock" style="cursor:default;">--:--</span>
+      <button class="bar-btn" id="vol-btn" title="Cycle Master Volume">VOL:100%</button>
+      <div class="bar-sep"></div>
+      <span class="bar-btn" id="clock" style="cursor:default;font-variant-numeric:tabular-nums;">--:--:--</span>
     </div>
   </div>
 
-  <!-- /cobalt Dashboard Popup -->
   <div id="dashboard-pop">
     <div class="dash-head">
       <span class="handle">/cobalt</span>
       <span style="font-size:11px;color:var(--text-dim);">Cobalt OS · Hyprland</span>
     </div>
     <div class="dash-grid">
-      <div class="dash-card"><div class="dash-lbl">cpu</div><div class="dash-val" id="d-cpu">12%</div></div>
-      <div class="dash-card"><div class="dash-lbl">memory</div><div class="dash-val" id="d-mem">3.1G / 16G</div></div>
+      <div class="dash-card"><div class="dash-lbl">cpu</div><div class="dash-val" id="d-cpu">10%</div></div>
+      <div class="dash-card"><div class="dash-lbl">memory</div><div class="dash-val" id="d-mem">2.5G / 16G</div></div>
       <div class="dash-card"><div class="dash-lbl">fps</div><div class="dash-val" id="d-fps">60</div></div>
       <div class="dash-card"><div class="dash-lbl">uptime</div><div class="dash-val" id="d-up">00m 00s</div></div>
     </div>
@@ -662,10 +497,8 @@
     </div>
   </div>
 
-  <!-- Tiled / Floating Windows Layer -->
   <div id="windows-layer"></div>
 
-  <!-- Split Rofi Launcher -->
   <div id="rofi-overlay">
     <div id="rofi-box">
       <div class="rofi-art">
@@ -686,7 +519,7 @@ YMMMUP^
         <div class="art-sub">COBALT OS · ROFI</div>
       </div>
       <div class="rofi-right">
-        <input id="rofi-input" type="text" placeholder="Search apps or type a wallpaper URL..." autocomplete="off" />
+        <input id="rofi-input" type="text" placeholder="Search apps or paste wallpaper URL..." autocomplete="off" />
         <div id="rofi-list"></div>
       </div>
     </div>
@@ -697,9 +530,32 @@ YMMMUP^
       .replace(/&/g, "&amp;").replace(/</g, "&lt;")
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-    // ================= CLOCK & LIVE DASHBOARD =================
     const startTime = Date.now();
     let fpsCounter = 60, frames = 0, lastFpsTime = performance.now();
+
+    const openWindows = new Map();
+    const wpWindowRefs = new Set();
+    let currentWs = 1;
+    let layoutMode = "tiled";
+    let zCounter = 100;
+    let winIdCounter = 0;
+    let focusedWinId = null;
+
+    let activeWpId = localStorage.getItem("cobaltos_active_wp") || "saturn";
+    let animFrameId = null;
+
+    const volLevels = [
+      { label: "VOL:100%", val: 1.0 },
+      { label: "VOL:50%", val: 0.5 },
+      { label: "VOL:MUTE", val: 0.0 }
+    ];
+    let volIdx = 0;
+    let masterVol = 1.0;
+
+    let timerTotalSec = 25 * 60;
+    let timerLeftSec = 25 * 60;
+    let timerRunning = false;
+    let timerInterval = null;
 
     function trackFps(now) {
       frames++;
@@ -712,21 +568,62 @@ YMMMUP^
     }
     requestAnimationFrame(trackFps);
 
+    function renderTimer() {
+      const btn = document.getElementById("timer-btn");
+      const m = String(Math.floor(timerLeftSec / 60)).padStart(2, "0");
+      const s = String(timerLeftSec % 60).padStart(2, "0");
+      btn.textContent = (timerRunning ? "▶ " : "⏱ ") + `${m}:${s}`;
+      btn.classList.toggle("timer-running", timerRunning);
+      btn.classList.toggle("timer-done", timerLeftSec === 0);
+    }
+
+    function toggleTimer() {
+      if (timerLeftSec === 0) timerLeftSec = timerTotalSec;
+      timerRunning = !timerRunning;
+      if (timerRunning) {
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+          if (timerLeftSec > 0) {
+            timerLeftSec--;
+            renderTimer();
+          } else {
+            timerRunning = false;
+            clearInterval(timerInterval);
+            renderTimer();
+          }
+        }, 1000);
+      } else {
+        clearInterval(timerInterval);
+      }
+      renderTimer();
+    }
+
+    function resetTimer(mins = 25) {
+      clearInterval(timerInterval);
+      timerRunning = false;
+      timerTotalSec = mins * 60;
+      timerLeftSec = timerTotalSec;
+      renderTimer();
+    }
+
+    document.getElementById("timer-btn").addEventListener("click", toggleTimer);
+    document.getElementById("timer-reset").addEventListener("click", () => resetTimer(25));
+
     function updateStats() {
       const now = new Date();
-      const s = now.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "2-digit" })
-        + " - " + now.toTimeString().slice(0, 5);
-      document.getElementById("clock").textContent = s;
+      const dateStr = now.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "2-digit" });
+      const timeStr = now.toTimeString().slice(0, 8);
+      document.getElementById("clock").textContent = `${dateStr} - ${timeStr}`;
 
       const sec = Math.floor((Date.now() - startTime) / 1000);
       const mins = Math.floor(sec / 60);
       const rem = sec % 60;
       document.getElementById("d-up").textContent = `${String(mins).padStart(2, "0")}m ${String(rem).padStart(2, "0")}s`;
-      document.getElementById("d-cpu").textContent = (4 + (openWindows.size * 5) + Math.floor(Math.random() * 6)) + "%";
+      document.getElementById("d-cpu").textContent = (4 + (openWindows.size * 5) + Math.floor(Math.random() * 5)) + "%";
       document.getElementById("d-mem").textContent = (2.1 + openWindows.size * 0.35).toFixed(1) + "G / 16G";
       document.getElementById("d-fps").textContent = fpsCounter;
     }
-    // Dashboard & Vol
+
     const dashPop = document.getElementById("dashboard-pop");
     document.getElementById("cobalt-btn").addEventListener("click", (e) => {
       e.stopPropagation();
@@ -736,14 +633,13 @@ YMMMUP^
       if (!dashPop.contains(e.target) && e.target.id !== "cobalt-btn") dashPop.classList.remove("open");
     });
 
-    const volLevels = ["VOL:100%", "VOL:50%", "VOL:MUTE"];
-    let volIdx = 0;
     document.getElementById("vol-btn").addEventListener("click", (e) => {
       volIdx = (volIdx + 1) % volLevels.length;
-      e.target.textContent = volLevels[volIdx];
+      masterVol = volLevels[volIdx].val;
+      e.target.textContent = volLevels[volIdx].label;
+      if (typeof syncMediaVolume === "function") syncMediaVolume();
     });
 
-    // ================= BACKGROUND / WEB URL ENGINE =================
     const bgLayer = document.getElementById("bg-layer");
     const bgCanvas = document.getElementById("bg-canvas");
     const bgImg = document.getElementById("bg-img");
@@ -765,14 +661,10 @@ YMMMUP^
       localStorage.setItem("cobaltos_custom_wps", JSON.stringify(list));
     }
 
-    let activeWpId = localStorage.getItem("cobaltos_active_wp") || "saturn";
-    let animFrameId = null;
-
     function stopCanvasAnim() {
       if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null; }
     }
 
-    // Procedural Pixel Saturn (Bayer 4x4 Dithered!)
     function drawSaturnCanvas() {
       const ctx = bgCanvas.getContext("2d");
       const W = 480, H = 270;
@@ -780,60 +672,46 @@ YMMMUP^
       ctx.fillStyle = "#040406";
       ctx.fillRect(0, 0, W, H);
 
-      // Crisp deterministic stars
       let seed = 42;
       const rand = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
       for (let i = 0; i < 220; i++) {
-        const x = Math.floor(rand() * W);
-        const y = Math.floor(rand() * H);
+        const x = Math.floor(rand() * W), y = Math.floor(rand() * H);
         const b = Math.floor(90 + rand() * 165);
         ctx.fillStyle = `rgb(${b},${b},${b + 8})`;
         ctx.fillRect(x, y, rand() > 0.9 ? 2 : 1, 1);
       }
 
-      const bayer = [
-        [0, 8, 2, 10], [12, 4, 14, 6],
-        [3, 11, 1, 9], [15, 7, 13, 5]
-      ];
+      const bayer = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
       const palette = ["#07070a", "#2b2b33", "#646470", "#ababb8", "#f0f0f7"];
-
       const cx = W * 0.52, cy = H * 0.48, R = 48;
       const tilt = -0.38, sinT = Math.sin(tilt), cosT = Math.cos(tilt), ringFlat = 0.28;
       const lx = -0.58, ly = -0.45, lz = 0.67;
 
-      const img = ctx.getImageData(0, 0, W, H);
-      const d = img.data;
-
+      const img = ctx.getImageData(0, 0, W, H), d = img.data;
       for (let y = 0; y < H; y++) {
         for (let x = 0; x < W; x++) {
           const px = x - cx, py = y - cy;
-          const rx = px * cosT - py * sinT;
-          const ry = px * sinT + py * cosT;
-
+          const rx = px * cosT - py * sinT, ry = px * sinT + py * cosT;
           const zRing = ry / ringFlat;
           const rr = Math.sqrt(rx * rx + zRing * zRing);
           const inRing = rr >= R * 1.28 && rr <= R * 2.15 && !(rr > R * 1.76 && rr < R * 1.86);
-
           const dist2 = px * px + py * py;
           const inSphere = dist2 <= R * R;
 
           let lum = -1;
           if (inRing && (zRing > 0 || !inSphere)) {
-            const band = Math.sin(rr * 0.7) * 0.15 + 0.68;
-            lum = band * (0.7 + 0.3 * (-rx / (R * 2.1)));
+            lum = (Math.sin(rr * 0.7) * 0.15 + 0.68) * (0.7 + 0.3 * (-rx / (R * 2.1)));
           } else if (inSphere) {
             const pz = Math.sqrt(R * R - dist2);
             const dot = (px * lx + py * ly + pz * lz) / R;
-            const stripe = Math.sin(ry * 0.22) * 0.06;
-            lum = Math.max(0.06, Math.min(1, dot * 0.92 + 0.12 + stripe));
+            lum = Math.max(0.06, Math.min(1, dot * 0.92 + 0.12 + Math.sin(ry * 0.22) * 0.06));
           }
 
           if (lum >= 0) {
-            const threshold = (bayer[y & 3][x & 3] + 0.5) / 16;
-            const scaled = lum * (palette.length - 1);
-            const idx = Math.min(palette.length - 1, Math.max(0, Math.floor(scaled + (scaled % 1 > threshold ? 1 : 0))));
-            const hex = palette[idx];
-            const off = (y * W + x) * 4;
+            const thr = (bayer[y & 3][x & 3] + 0.5) / 16;
+            const sc = lum * (palette.length - 1);
+            const idx = Math.min(palette.length - 1, Math.max(0, Math.floor(sc + (sc % 1 > thr ? 1 : 0))));
+            const hex = palette[idx], off = (y * W + x) * 4;
             d[off] = parseInt(hex.slice(1, 3), 16);
             d[off + 1] = parseInt(hex.slice(3, 5), 16);
             d[off + 2] = parseInt(hex.slice(5, 7), 16);
@@ -842,8 +720,6 @@ YMMMUP^
         }
       }
       ctx.putImageData(img, 0, 0);
-
-      // Telemetry text
       ctx.fillStyle = "rgba(216, 222, 233, 0.75)";
       ctx.font = "6px monospace";
       ctx.textAlign = "center";
@@ -858,29 +734,14 @@ YMMMUP^
       const g = ctx.createLinearGradient(0, 0, 0, H);
       g.addColorStop(0, "#0b1021"); g.addColorStop(0.6, "#18233f"); g.addColorStop(1, "#0d1323");
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-
-      // Moon
-      ctx.beginPath();
-      ctx.arc(W * 0.76, H * 0.25, 44, 0, Math.PI * 2);
+      ctx.beginPath(); ctx.arc(W * 0.76, H * 0.25, 44, 0, Math.PI * 2);
       ctx.fillStyle = "#c8d6f5"; ctx.fill();
-
-      // Layered Dunes
-      const layers = [
-        { y: 0.62, amp: 28, col: "#141d35" },
-        { y: 0.73, amp: 36, col: "#10172b" },
-        { y: 0.84, amp: 26, col: "#090d1a" }
-      ];
-      layers.forEach((l, idx) => {
-        ctx.beginPath();
-        ctx.moveTo(0, H);
+      [{ y: 0.62, amp: 28, col: "#141d35" }, { y: 0.73, amp: 36, col: "#10172b" }, { y: 0.84, amp: 26, col: "#090d1a" }].forEach((l, i) => {
+        ctx.beginPath(); ctx.moveTo(0, H);
         for (let x = 0; x <= W; x += 12) {
-          const y = H * l.y + Math.sin(x * 0.005 + idx * 1.9) * l.amp + Math.cos(x * 0.011) * 10;
-          ctx.lineTo(x, y);
+          ctx.lineTo(x, H * l.y + Math.sin(x * 0.005 + i * 1.9) * l.amp + Math.cos(x * 0.011) * 10);
         }
-        ctx.lineTo(W, H);
-        ctx.closePath();
-        ctx.fillStyle = l.col;
-        ctx.fill();
+        ctx.lineTo(W, H); ctx.closePath(); ctx.fillStyle = l.col; ctx.fill();
       });
     }
 
@@ -891,21 +752,13 @@ YMMMUP^
       const g = ctx.createLinearGradient(0, 0, 0, H);
       g.addColorStop(0, "#0f101a"); g.addColorStop(0.55, "#1a1b2e"); g.addColorStop(1, "#12101f");
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-
-      // Neon grid glow on horizon
       ctx.strokeStyle = "rgba(187, 154, 247, 0.14)";
-      for (let x = 0; x < W; x += 32) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
-      }
-      // City silhouette
+      for (let x = 0; x < W; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
       let x = 0, seed = 9;
       while (x < W) {
         seed = (seed * 73 + 19) % 101;
-        const bw = 34 + (seed % 46);
-        const bh = 110 + ((seed * 13) % 210);
-        ctx.fillStyle = "#0a0b12";
-        ctx.fillRect(x, H - bh, bw - 3, bh);
-        // Neon windows
+        const bw = 34 + (seed % 46), bh = 110 + ((seed * 13) % 210);
+        ctx.fillStyle = "#0a0b12"; ctx.fillRect(x, H - bh, bw - 3, bh);
         for (let wy = H - bh + 12; wy < H - 14; wy += 16) {
           for (let wx = x + 6; wx < x + bw - 10; wx += 10) {
             if ((wx + wy + seed) % 5 === 0) {
@@ -920,18 +773,14 @@ YMMMUP^
 
     function startMatrixCanvas() {
       const ctx = bgCanvas.getContext("2d");
-      const resize = () => { bgCanvas.width = window.innerWidth; bgCanvas.height = window.innerHeight; };
-      resize();
-      const cols = Math.floor(bgCanvas.width / 16);
-      const drops = Array(cols).fill(1);
+      bgCanvas.width = window.innerWidth; bgCanvas.height = window.innerHeight;
+      const cols = Math.floor(bgCanvas.width / 16), drops = Array(cols).fill(1);
       const chars = "01COBALT0XB1RUアイウエオカキクケコ";
       let last = 0;
-
       function tick(now) {
         if (now - last > 50) {
           last = now;
-          ctx.fillStyle = "rgba(4, 5, 10, 0.08)";
-          ctx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
+          ctx.fillStyle = "rgba(4, 5, 10, 0.08)"; ctx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
           ctx.font = "14px monospace";
           for (let i = 0; i < drops.length; i++) {
             const ch = chars[Math.floor(Math.random() * chars.length)];
@@ -990,25 +839,18 @@ YMMMUP^
           bgImg.style.display = "block";
           bgImg.src = wp.url;
         } else {
-          // Auto detect: try loading as image first; if not an image, fall back to iframe webpage
           const probe = new Image();
-          probe.onload = () => {
-            if (activeWpId === wp.id) {
-              bgImg.style.display = "block";
-              bgImg.src = wp.url;
-            }
-          };
+          probe.onload = () => { if (activeWpId === wp.id) { bgImg.style.display = "block"; bgImg.src = wp.url; } };
           probe.onerror = () => {
             if (activeWpId === wp.id) {
-              bgIframe.style.display = "block";
-              bgIframe.src = wp.url;
+              bgIframe.style.display = "block"; bgIframe.src = wp.url;
               interactBgBtn.style.display = "inline-flex";
             }
           };
           probe.src = wp.url;
         }
       }
-      refreshWallpaperWindows();
+      wpWindowRefs.forEach(fn => fn());
     }
 
     interactBgBtn.addEventListener("click", () => {
@@ -1023,45 +865,33 @@ YMMMUP^
       let host = url;
       try { host = new URL(url).hostname; } catch {}
       const list = loadCustomWps();
-      const entry = {
-        id: "web_" + Date.now(),
-        name: customName.trim() || host,
-        url,
-        kind,
-        type: "web"
-      };
+      const entry = { id: "web_" + Date.now(), name: customName.trim() || host, url, kind, type: "web" };
       list.push(entry);
       saveCustomWps(list);
       applyWallpaper(entry);
       return entry;
     }
 
-    // ================= HYPRLAND WINDOW MANAGER & WORKSPACES =================
     const windowsLayer = document.getElementById("windows-layer");
-    let currentWs = 1;
-    let layoutMode = "tiled"; // "tiled" | "float"
-    let zCounter = 100;
-    let winIdCounter = 0;
-    let focusedWinId = null;
-    const openWindows = new Map();
+
+    const SVG_FLOAT = `<svg viewBox="0 0 16 16"><rect x="2" y="5" width="8" height="8"/><path d="M6 5V2h8v8h-3"/></svg>`;
+    const SVG_MAX = `<svg viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11"/></svg>`;
+    const SVG_RESTORE = `<svg viewBox="0 0 16 16"><path d="M5 2.5h8.5V11M2.5 5h8.5v8.5H2.5z"/></svg>`;
+    const SVG_CLOSE = `<svg viewBox="0 0 16 16"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>`;
 
     function updateWsBar() {
       document.querySelectorAll(".ws-btn").forEach(btn => {
         const ws = Number(btn.dataset.ws);
         btn.classList.toggle("active", ws === currentWs);
-        const hasWins = Array.from(openWindows.values()).some(w => w.ws === ws);
-        btn.classList.toggle("has-wins", hasWins);
+        btn.classList.toggle("has-wins", Array.from(openWindows.values()).some(w => w.ws === ws));
       });
     }
 
     function switchWorkspace(ws) {
       currentWs = ws;
-      for (const w of openWindows.values()) {
-        w.el.classList.toggle("hidden-ws", w.ws !== currentWs);
-      }
+      for (const w of openWindows.values()) w.el.classList.toggle("hidden-ws", w.ws !== currentWs);
       updateWsBar();
       tileWindows();
-      // Focus top visible window
       const visible = Array.from(openWindows.values()).filter(w => w.ws === currentWs);
       if (visible.length) focusWindow(visible[visible.length - 1].id);
     }
@@ -1076,54 +906,38 @@ YMMMUP^
       tileWindows();
     });
 
-    function tileWindows() {
-      const layerW = windowsLayer.clientWidth;
-      const layerH = windowsLayer.clientHeight;
-      const gapOut = 10, gapIn = 6;
+    function setGeom(el, x, y, w, h) {
+      el.style.left = Math.round(x) + "px"; el.style.top = Math.round(y) + "px";
+      el.style.width = Math.round(w) + "px"; el.style.height = Math.round(h) + "px";
+    }
 
+    function tileWindows() {
+      const layerW = windowsLayer.clientWidth, layerH = windowsLayer.clientHeight;
+      const gapOut = 10, gapIn = 6;
       const list = Array.from(openWindows.values()).filter(
         w => w.ws === currentWs && !w.floating && !w.el.classList.contains("maximized")
       );
       if (layoutMode === "float" || list.length === 0) return;
 
-      const n = list.length;
-      const usableW = layerW - gapOut * 2;
-      const usableH = layerH - gapOut * 2;
-
+      const n = list.length, usableW = layerW - gapOut * 2, usableH = layerH - gapOut * 2;
       if (n === 1) {
         setGeom(list[0].el, gapOut, gapOut, usableW, usableH);
       } else if (n === 2) {
-        const halfW = (usableW - gapIn) / 2;
-        setGeom(list[0].el, gapOut, gapOut, halfW, usableH);
-        setGeom(list[1].el, gapOut + halfW + gapIn, gapOut, halfW, usableH);
+        const hw = (usableW - gapIn) / 2;
+        setGeom(list[0].el, gapOut, gapOut, hw, usableH);
+        setGeom(list[1].el, gapOut + hw + gapIn, gapOut, hw, usableH);
+      } else if (n === 3) {
+        const lw = (usableW - gapIn) / 2, hh = (usableH - gapIn) / 2;
+        setGeom(list[0].el, gapOut, gapOut, lw, usableH);
+        setGeom(list[1].el, gapOut + lw + gapIn, gapOut, lw, hh);
+        setGeom(list[2].el, gapOut + lw + gapIn, gapOut + hh + gapIn, lw, hh);
       } else {
-        // Dwindle split: first window takes left 50%, rest stack in right column (or grid if >3)
-        const leftW = (usableW - gapIn) / 2;
-        const rightW = leftW;
-        if (n === 3) {
-          const halfH = (usableH - gapIn) / 2;
-          setGeom(list[0].el, gapOut, gapOut, leftW, usableH);
-          setGeom(list[1].el, gapOut + leftW + gapIn, gapOut, rightW, halfH);
-          setGeom(list[2].el, gapOut + leftW + gapIn, gapOut + halfH + gapIn, rightW, halfH);
-        } else {
-          const cols = Math.ceil(Math.sqrt(n));
-          const rows = Math.ceil(n / cols);
-          const cw = (usableW - gapIn * (cols - 1)) / cols;
-          const ch = (usableH - gapIn * (rows - 1)) / rows;
-          list.forEach((w, idx) => {
-            const c = idx % cols;
-            const r = Math.floor(idx / cols);
-            setGeom(w.el, gapOut + c * (cw + gapIn), gapOut + r * (ch + gapIn), cw, ch);
-          });
-        }
+        const cols = Math.ceil(Math.sqrt(n)), rows = Math.ceil(n / cols);
+        const cw = (usableW - gapIn * (cols - 1)) / cols, ch = (usableH - gapIn * (rows - 1)) / rows;
+        list.forEach((w, idx) => {
+          setGeom(w.el, gapOut + (idx % cols) * (cw + gapIn), gapOut + Math.floor(idx / cols) * (ch + gapIn), cw, ch);
+        });
       }
-    }
-
-    function setGeom(el, x, y, w, h) {
-      el.style.left = Math.round(x) + "px";
-      el.style.top = Math.round(y) + "px";
-      el.style.width = Math.round(w) + "px";
-      el.style.height = Math.round(h) + "px";
     }
 
     window.addEventListener("resize", () => {
@@ -1134,9 +948,7 @@ YMMMUP^
 
     function focusWindow(id) {
       focusedWinId = id;
-      for (const w of openWindows.values()) {
-        w.el.classList.toggle("active", w.id === id);
-      }
+      for (const w of openWindows.values()) w.el.classList.toggle("active", w.id === id);
       const win = openWindows.get(id);
       if (win) win.el.style.zIndex = ++zCounter;
     }
@@ -1155,9 +967,7 @@ YMMMUP^
       const id = ++winIdCounter;
       const win = document.createElement("div");
       win.className = "window";
-
-      const w = Math.min(720, window.innerWidth - 40);
-      const h = Math.min(460, window.innerHeight - 70);
+      const w = Math.min(720, window.innerWidth - 40), h = Math.min(460, window.innerHeight - 70);
       setGeom(win, 40 + (id % 5) * 28, 30 + (id % 5) * 24, w, h);
 
       win.innerHTML = `
@@ -1167,9 +977,9 @@ YMMMUP^
             <span class="win-title-text">${esc(title)}</span>
           </div>
           <div class="win-controls">
-            <button class="win-ctrl float-btn" title="Toggle Floating (Alt+V)">⊡</button>
-            <button class="win-ctrl max-btn" title="Fullscreen">□</button>
-            <button class="win-ctrl close" title="Close (Alt+Q)">✕</button>
+            <button class="win-ctrl float-btn" title="Float / Drag (Alt+V)">${SVG_FLOAT}</button>
+            <button class="win-ctrl max-btn" title="Fullscreen">${SVG_MAX}</button>
+            <button class="win-ctrl close" title="Close (Alt+Q)">${SVG_CLOSE}</button>
           </div>
         </div>
         <div class="win-body"></div>
@@ -1182,19 +992,22 @@ YMMMUP^
       const titlebar = win.querySelector(".win-titlebar");
       const body = win.querySelector(".win-body");
       const resizeHandle = win.querySelector(".win-resize");
+      const floatBtn = win.querySelector(".float-btn");
+      const maxBtn = win.querySelector(".max-btn");
 
       win.addEventListener("mousedown", () => focusWindow(id));
 
-      win.querySelector(".float-btn").addEventListener("click", (e) => {
+      floatBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         record.floating = !record.floating;
-        e.target.style.color = record.floating ? "var(--accent)" : "";
+        floatBtn.classList.toggle("is-floating", record.floating);
         tileWindows();
       });
 
-      win.querySelector(".max-btn").addEventListener("click", (e) => {
+      maxBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        win.classList.toggle("maximized");
+        const isMax = win.classList.toggle("maximized");
+        maxBtn.innerHTML = isMax ? SVG_RESTORE : SVG_MAX;
         tileWindows();
       });
 
@@ -1203,26 +1016,21 @@ YMMMUP^
         closeWindow(id);
       });
 
-      // Drag (auto-floats window if dragged in tiled mode)
-      let dragState = null;
+      let dragState = null, resizeState = null;
       titlebar.addEventListener("mousedown", (e) => {
         if (e.target.closest(".win-controls") || win.classList.contains("maximized")) return;
         record.floating = true;
-        win.querySelector(".float-btn").style.color = "var(--accent)";
+        floatBtn.classList.add("is-floating");
         win.classList.add("no-anim");
-        dragState = {
-          sx: e.clientX, sy: e.clientY,
-          ox: parseInt(win.style.left, 10), oy: parseInt(win.style.top, 10)
-        };
+        dragState = { sx: e.clientX, sy: e.clientY, ox: parseInt(win.style.left, 10), oy: parseInt(win.style.top, 10) };
         document.body.classList.add("interacting");
       });
 
-      let resizeState = null;
       resizeHandle.addEventListener("mousedown", (e) => {
         if (win.classList.contains("maximized")) return;
         e.stopPropagation();
         record.floating = true;
-        win.querySelector(".float-btn").style.color = "var(--accent)";
+        floatBtn.classList.add("is-floating");
         win.classList.add("no-anim");
         resizeState = { sx: e.clientX, sy: e.clientY, ow: win.offsetWidth, oh: win.offsetHeight };
         document.body.classList.add("interacting");
@@ -1247,16 +1055,369 @@ YMMMUP^
       window.addEventListener("mousemove", onMove);
       window.addEventListener("mouseup", onUp);
 
+      const userOnCloseRef = { fn: null };
+      Object.defineProperty(record, "onClose", {
+        get: () => () => {
+          window.removeEventListener("mousemove", onMove);
+          window.removeEventListener("mouseup", onUp);
+          if (userOnCloseRef.fn) userOnCloseRef.fn();
+        },
+        set: (fn) => { userOnCloseRef.fn = fn; }
+      });
+
       windowsLayer.appendChild(win);
       focusWindow(id);
       updateWsBar();
       tileWindows();
-
       buildContent(body, win, record);
       return record;
     }
 
-    // ================= KITTY TERMINAL (fastfetch + cava + cmatrix + btop) =================
+    const DEFAULT_SPOTIFY_PRESETS = [
+      { id: "sp_lofi", name: "lofi beats", url: "https://open.spotify.com/embed/playlist/37i9dQZF1DWWQRwui0ExPn?utm_source=generator&theme=0" },
+      { id: "sp_synth", name: "synthwave", url: "https://open.spotify.com/embed/playlist/37i9dQZF1DXdLEN7aqioXM?utm_source=generator&theme=0" }
+    ];
+
+    function loadSpotifyPresets() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("cobaltos_sp_presets") || "null");
+        return Array.isArray(saved) && saved.length ? saved : DEFAULT_SPOTIFY_PRESETS;
+      } catch { return DEFAULT_SPOTIFY_PRESETS; }
+    }
+    function saveSpotifyPresets(list) {
+      localStorage.setItem("cobaltos_sp_presets", JSON.stringify(list));
+    }
+
+    function toSpotifyEmbed(raw) {
+      const s = raw.trim();
+      const uriMatch = s.match(/^spotify:(track|album|playlist|artist|show|episode):([a-zA-Z0-9]+)$/);
+      if (uriMatch) return `https://open.spotify.com/embed/${uriMatch[1]}/${uriMatch[2]}?utm_source=generator&theme=0`;
+      const urlMatch = s.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(?:embed\/)?(track|album|playlist|artist|show|episode)\/([a-zA-Z0-9]+)/i);
+      if (urlMatch) return `https://open.spotify.com/embed/${urlMatch[1]}/${urlMatch[2]}?utm_source=generator&theme=0`;
+      return null;
+    }
+
+    const audioEngine = {
+      ctx: null, analyser: null, masterGain: null,
+      audioEl: new Audio(), elConnected: false,
+      tracks: [
+        { type: "synth", id: "warm_pad", name: "synth: cobalt warm pad" },
+        { type: "synth", id: "rain", name: "synth: midnight rain" },
+        { type: "synth", id: "space", name: "synth: deep space sub" }
+      ],
+      idx: 0, playing: false, synthNodes: [], localVol: 0.65
+    };
+    audioEngine.audioEl.crossOrigin = "anonymous";
+
+    function ensureAudioCtx() {
+      if (!audioEngine.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioEngine.ctx = new AC();
+        audioEngine.analyser = audioEngine.ctx.createAnalyser();
+        audioEngine.analyser.fftSize = 64;
+        audioEngine.masterGain = audioEngine.ctx.createGain();
+        audioEngine.masterGain.gain.value = audioEngine.localVol * masterVol;
+        audioEngine.analyser.connect(audioEngine.masterGain);
+        audioEngine.masterGain.connect(audioEngine.ctx.destination);
+      }
+      if (audioEngine.ctx.state === "suspended") audioEngine.ctx.resume();
+    }
+
+    function syncMediaVolume() {
+      if (audioEngine.masterGain && audioEngine.ctx) {
+        audioEngine.masterGain.gain.setTargetAtTime(audioEngine.localVol * masterVol, audioEngine.ctx.currentTime, 0.03);
+      }
+      audioEngine.audioEl.volume = audioEngine.localVol * masterVol;
+    }
+
+    function stopAudioEngine() {
+      audioEngine.audioEl.pause();
+      audioEngine.synthNodes.forEach(n => { try { n.stop?.(); n.disconnect?.(); } catch {} });
+      audioEngine.synthNodes = [];
+      audioEngine.playing = false;
+    }
+
+    function playCurrentTrack() {
+      stopAudioEngine();
+      ensureAudioCtx();
+      const track = audioEngine.tracks[audioEngine.idx];
+      if (!track) return;
+      audioEngine.playing = true;
+
+      if (track.type === "mp3") {
+        if (!audioEngine.elConnected) {
+          const src = audioEngine.ctx.createMediaElementSource(audioEngine.audioEl);
+          src.connect(audioEngine.analyser);
+          audioEngine.elConnected = true;
+        }
+        audioEngine.audioEl.src = track.url;
+        audioEngine.audioEl.volume = audioEngine.localVol * masterVol;
+        audioEngine.audioEl.play().catch(() => {});
+      } else {
+        const ctx = audioEngine.ctx;
+        if (track.id === "rain") {
+          const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          let last = 0;
+          for (let i = 0; i < data.length; i++) {
+            const w = Math.random() * 2 - 1;
+            data[i] = (last + 0.04 * w) / 1.04;
+            last = data[i];
+            data[i] *= 2.8;
+          }
+          const src = ctx.createBufferSource();
+          src.buffer = buf; src.loop = true;
+          const filter = ctx.createBiquadFilter();
+          filter.type = "bandpass"; filter.frequency.value = 900; filter.Q.value = 0.6;
+          const g = ctx.createGain(); g.gain.value = 0.45;
+          src.connect(filter); filter.connect(g); g.connect(audioEngine.analyser);
+          src.start();
+          audioEngine.synthNodes.push(src, filter, g);
+        } else {
+          const freqs = track.id === "space" ? [55, 110, 164.81] : [130.81, 164.81, 196.0, 246.94];
+          const filter = ctx.createBiquadFilter();
+          filter.type = "lowpass"; filter.frequency.value = track.id === "space" ? 360 : 720;
+          const g = ctx.createGain(); g.gain.value = 0.16;
+          filter.connect(g); g.connect(audioEngine.analyser);
+          freqs.forEach((f, idx) => {
+            const osc = ctx.createOscillator();
+            osc.type = idx % 2 === 0 ? "triangle" : "sine";
+            osc.frequency.value = f;
+            osc.detune.value = (idx - 1) * 5;
+            osc.connect(filter);
+            osc.start();
+            audioEngine.synthNodes.push(osc);
+          });
+          audioEngine.synthNodes.push(filter, g);
+        }
+      }
+    }
+
+    function openMedia() {
+      createWindow({
+        app: "media",
+        title: "cobalt media — spotify · synth · cava",
+        buildContent: (body, win, record) => {
+          let spPresets = loadSpotifyPresets();
+          let activeSpId = spPresets[0]?.id || null;
+          let cavaMode = "bars";
+
+          body.innerHTML = `
+            <div class="media-app">
+              <div class="media-section">
+                <div class="media-sec-head">
+                  <b>spotify embed</b>
+                  <span style="font-size:10.5px;">paste track / album / playlist link</span>
+                </div>
+                <div class="m-row">
+                  <input class="m-input" id="sp-url" placeholder="https://open.spotify.com/..." />
+                  <input class="m-input" id="sp-name" style="max-width:110px;" placeholder="label" />
+                  <button class="m-btn" id="sp-add">[+ embed]</button>
+                </div>
+                <div class="m-row" id="sp-chips"></div>
+                <iframe id="sp-frame" style="width:100%;height:152px;border:1px solid rgba(255,255,255,0.14);background:#040406;"
+                  allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+              </div>
+
+              <div class="media-section">
+                <div class="media-sec-head">
+                  <b>synth &amp; mp3 player</b>
+                  <label class="m-btn" style="padding:2px 7px;">
+                    [+ mp3]<input type="file" id="mp3-up" accept="audio/*" multiple style="display:none;" />
+                  </label>
+                </div>
+                <div id="m-track-name" style="font-size:12px;color:#fff;font-weight:700;">—</div>
+                <div class="m-row">
+                  <button class="m-btn" id="m-prev">|&lt;</button>
+                  <button class="m-btn active" id="m-play">▶</button>
+                  <button class="m-btn" id="m-next">&gt;|</button>
+                  <span style="font-size:11px;color:var(--text-dim);margin-left:auto;">[vol]</span>
+                  <input type="range" id="m-vol" min="0" max="100" value="${Math.round(audioEngine.localVol * 100)}" style="width:85px;accent-color:var(--accent);" />
+                  <span id="m-vol-txt" style="font-size:11px;min-width:34px;">${Math.round(audioEngine.localVol * 100)}%</span>
+                </div>
+                <div class="m-prog-wrap">
+                  <span id="m-time-cur">0:00</span>
+                  <div class="m-prog-bar" id="m-prog"><div class="m-prog-fill" id="m-prog-fill"></div></div>
+                  <span id="m-time-dur">∞</span>
+                </div>
+              </div>
+
+              <div class="media-section">
+                <div class="media-sec-head">
+                  <b>cava — audio visualizer</b>
+                  <button class="m-btn" id="cava-mode-btn" style="padding:2px 7px;">[mode: bars]</button>
+                </div>
+                <canvas class="cava-canvas" id="cava-cv"></canvas>
+              </div>
+            </div>
+          `;
+
+          const spFrame = body.querySelector("#sp-frame");
+          const spChips = body.querySelector("#sp-chips");
+          const spUrl = body.querySelector("#sp-url");
+          const spName = body.querySelector("#sp-name");
+
+          function renderSp() {
+            spChips.innerHTML = "";
+            spPresets.forEach(p => {
+              const chip = document.createElement("div");
+              chip.className = "m-chip" + (p.id === activeSpId ? " active" : "");
+              chip.innerHTML = `<span>${esc(p.name)}</span>` + (spPresets.length > 1 ? `<span class="del">×</span>` : "");
+              chip.addEventListener("click", (e) => {
+                if (e.target.classList.contains("del")) {
+                  spPresets = spPresets.filter(x => x.id !== p.id);
+                  saveSpotifyPresets(spPresets);
+                  if (activeSpId === p.id) activeSpId = spPresets[0]?.id || null;
+                  renderSp();
+                } else {
+                  activeSpId = p.id;
+                  renderSp();
+                }
+              });
+              spChips.appendChild(chip);
+            });
+            const cur = spPresets.find(x => x.id === activeSpId) || spPresets[0];
+            if (cur && spFrame.src !== cur.url) spFrame.src = cur.url;
+          }
+
+          body.querySelector("#sp-add").addEventListener("click", () => {
+            const emb = toSpotifyEmbed(spUrl.value);
+            if (!emb) return;
+            const item = { id: "sp_" + Date.now(), name: spName.value.trim() || "custom", url: emb };
+            spPresets.push(item);
+            saveSpotifyPresets(spPresets);
+            activeSpId = item.id;
+            spUrl.value = ""; spName.value = "";
+            renderSp();
+          });
+          renderSp();
+
+          const trackLbl = body.querySelector("#m-track-name");
+          const playBtn = body.querySelector("#m-play");
+          const timeCur = body.querySelector("#m-time-cur");
+          const timeDur = body.querySelector("#m-time-dur");
+          const progFill = body.querySelector("#m-prog-fill");
+
+          const fmt = (s) => {
+            if (!isFinite(s)) return "∞";
+            const m = Math.floor(s / 60), sec = Math.floor(s % 60);
+            return `${m}:${String(sec).padStart(2, "0")}`;
+          };
+
+          function updatePlayerUI() {
+            const tr = audioEngine.tracks[audioEngine.idx];
+            trackLbl.textContent = tr ? tr.name : "—";
+            playBtn.textContent = audioEngine.playing ? "⏸" : "▶";
+            if (tr?.type === "mp3") {
+              timeCur.textContent = fmt(audioEngine.audioEl.currentTime || 0);
+              timeDur.textContent = fmt(audioEngine.audioEl.duration);
+              const pct = audioEngine.audioEl.duration ? (audioEngine.audioEl.currentTime / audioEngine.audioEl.duration) * 100 : 0;
+              progFill.style.width = pct + "%";
+            } else {
+              timeCur.textContent = audioEngine.playing ? "live" : "0:00";
+              timeDur.textContent = "∞";
+              progFill.style.width = audioEngine.playing ? "100%" : "0%";
+            }
+          }
+
+          playBtn.addEventListener("click", () => {
+            if (audioEngine.playing) stopAudioEngine();
+            else playCurrentTrack();
+            updatePlayerUI();
+          });
+          body.querySelector("#m-prev").addEventListener("click", () => {
+            audioEngine.idx = (audioEngine.idx - 1 + audioEngine.tracks.length) % audioEngine.tracks.length;
+            if (audioEngine.playing) playCurrentTrack();
+            updatePlayerUI();
+          });
+          body.querySelector("#m-next").addEventListener("click", () => {
+            audioEngine.idx = (audioEngine.idx + 1) % audioEngine.tracks.length;
+            if (audioEngine.playing) playCurrentTrack();
+            updatePlayerUI();
+          });
+
+          body.querySelector("#mp3-up").addEventListener("change", (e) => {
+            const files = Array.from(e.target.files || []);
+            if (!files.length) return;
+            files.forEach(f => {
+              audioEngine.tracks.push({ type: "mp3", name: f.name, url: URL.createObjectURL(f) });
+            });
+            audioEngine.idx = audioEngine.tracks.length - files.length;
+            playCurrentTrack();
+            updatePlayerUI();
+          });
+
+          body.querySelector("#m-vol").addEventListener("input", (e) => {
+            audioEngine.localVol = Number(e.target.value) / 100;
+            body.querySelector("#m-vol-txt").textContent = e.target.value + "%";
+            syncMediaVolume();
+          });
+
+          body.querySelector("#m-prog").addEventListener("click", (e) => {
+            const tr = audioEngine.tracks[audioEngine.idx];
+            if (tr?.type === "mp3" && audioEngine.audioEl.duration) {
+              const rect = e.currentTarget.getBoundingClientRect();
+              audioEngine.audioEl.currentTime = ((e.clientX - rect.left) / rect.width) * audioEngine.audioEl.duration;
+            }
+          });
+
+          const uiTimer = setInterval(updatePlayerUI, 400);
+          updatePlayerUI();
+
+          const cv = body.querySelector("#cava-cv");
+          const cctx = cv.getContext("2d");
+          const modeBtn = body.querySelector("#cava-mode-btn");
+          modeBtn.addEventListener("click", () => {
+            cavaMode = cavaMode === "bars" ? "mirror" : "bars";
+            modeBtn.textContent = `[mode: ${cavaMode}]`;
+          });
+
+          let cavaRaf = null;
+          const freqData = new Uint8Array(32);
+
+          function drawCava(now) {
+            const W = cv.clientWidth || 320, H = cv.clientHeight || 84;
+            if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+            cctx.fillStyle = "#040508";
+            cctx.fillRect(0, 0, W, H);
+
+            const barCount = 24;
+            const gap = 3;
+            const bw = (W - gap * (barCount + 1)) / barCount;
+            const accentCol = getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#7aa2f7";
+
+            if (audioEngine.playing && audioEngine.analyser) {
+              audioEngine.analyser.getByteFrequencyData(freqData);
+            }
+
+            for (let i = 0; i < barCount; i++) {
+              let val = 0;
+              if (audioEngine.playing && audioEngine.analyser) {
+                val = freqData[i % freqData.length] / 255;
+              } else {
+                val = 0.08 + 0.08 * Math.sin(now * 0.002 + i * 0.45);
+              }
+              const bh = Math.max(3, val * (H - 10));
+              const x = gap + i * (bw + gap);
+              cctx.fillStyle = val > 0.65 ? "#ffffff" : accentCol;
+              if (cavaMode === "bars") {
+                cctx.fillRect(x, H - bh - 2, bw, bh);
+              } else {
+                cctx.fillRect(x, (H - bh) / 2, bw, bh);
+              }
+            }
+            cavaRaf = requestAnimationFrame(drawCava);
+          }
+          cavaRaf = requestAnimationFrame(drawCava);
+
+          record.onClose = () => {
+            clearInterval(uiTimer);
+            cancelAnimationFrame(cavaRaf);
+          };
+        }
+      });
+    }
+
     function openKitty(autoCmd = null) {
       createWindow({
         app: "kitty",
@@ -1267,21 +1428,41 @@ YMMMUP^
           const history = [];
           let histIdx = 0;
           let activeLoop = null;
+          let cwd = "~";
 
-          const files = {
-            "readme.txt": "Welcome to Cobalt OS (/cobalt)!\nShortcuts:\n  Alt+Enter -> New Kitty Terminal\n  Alt+Space -> Rofi Launcher\n  Alt+Q     -> Close active window\n  Alt+V     -> Toggle Float/Tile\n  Alt+1..5  -> Switch Workspaces",
-            "hyprland.lua": "rounding = 0\nborder_size = 2\nactive_border = '#ffffff'\nuser = '/cobalt'"
+          const vfs = {
+            "~": {
+              dirs: ["Documents", "Pictures"],
+              files: {
+                "readme.txt": "Cobalt OS (/cobalt) — Shortcuts:\n  Alt+Enter -> New Kitty Terminal\n  Alt+Space -> Rofi Launcher\n  Alt+Q     -> Close Window\n  Alt+V     -> Float / Tile\n  Alt+1..5  -> Switch Workspaces",
+                "hyprland.lua": "rounding = 0\nborder_size = 2\nactive_border = '#ffffff'\nuser = '/cobalt'"
+              }
+            },
+            "~/Documents": {
+              dirs: [],
+              files: {
+                "notes.txt": () => localStorage.getItem("cobaltos_notes") || "(empty)"
+              }
+            },
+            "~/Pictures": {
+              dirs: [],
+              files: {
+                "saturn_pixel.txt": "COBALTSAT · SOL VII · 480x270 Bayer-dithered canvas",
+                "custom_urls.txt": () => {
+                  const l = loadCustomWps();
+                  return l.length ? l.map(x => `${x.name} -> ${x.url}`).join("\n") : "(no custom URLs saved yet)";
+                }
+              }
+            }
           };
 
           const stopLoop = () => {
             if (activeLoop) {
               clearInterval(activeLoop.timer);
-              if (activeLoop.el) activeLoop.el.remove();
               activeLoop = null;
               addPrompt();
             }
           };
-
           record.onClose = () => { if (activeLoop) clearInterval(activeLoop.timer); };
 
           function print(text, color = null) {
@@ -1335,46 +1516,37 @@ YMMMUP^
 
           function startCava() {
             const box = document.createElement("pre");
-            box.style.margin = "6px 0";
-            box.style.color = "var(--accent)";
+            box.style.margin = "6px 0"; box.style.color = "var(--accent)";
             term.appendChild(box);
-            const bars = " ▁▂▃▄▅▆▇█";
             const timer = setInterval(() => {
+              const heights = Array.from({ length: 24 }, (_, i) => Math.floor((Math.sin(Date.now() * 0.006 + i * 0.45) * 0.5 + 0.5) * 7 + Math.random() * 2));
               let rows = [];
-              const heights = Array.from({ length: 28 }, (_, i) => Math.floor((Math.sin(Date.now() * 0.006 + i * 0.45) * 0.5 + 0.5) * 7 + Math.random() * 2));
-              for (let r = 6; r >= 0; r--) {
-                rows.push(heights.map(h => h > r ? "██" : "  ").join(" "));
-              }
-              box.textContent = rows.join("\n") + "\n[cava visualizer — press 'q' or Enter to exit]";
+              for (let r = 6; r >= 0; r--) rows.push(heights.map(h => h > r ? "██" : "  ").join(" "));
+              box.textContent = rows.join("\n") + "\n[cava — press 'q', Esc, or Enter to exit]";
               term.scrollTop = term.scrollHeight;
             }, 85);
-            activeLoop = { timer, el: null };
+            activeLoop = { timer };
           }
 
           function startCmatrix() {
             const box = document.createElement("pre");
-            box.style.margin = "6px 0";
-            box.style.color = "#38bdf8";
+            box.style.margin = "6px 0"; box.style.color = "#38bdf8";
             term.appendChild(box);
             const chars = "01COBALT0XB1RU$#*";
             const lines = Array(9).fill("");
             const timer = setInterval(() => {
               let row = "";
-              for (let i = 0; i < 48; i++) {
-                row += Math.random() > 0.72 ? chars[Math.floor(Math.random() * chars.length)] : " ";
-              }
-              lines.unshift(row);
-              lines.pop();
-              box.textContent = lines.join("\n") + "\n[cmatrix — press 'q' or Enter to exit]";
+              for (let i = 0; i < 48; i++) row += Math.random() > 0.72 ? chars[Math.floor(Math.random() * chars.length)] : " ";
+              lines.unshift(row); lines.pop();
+              box.textContent = lines.join("\n") + "\n[cmatrix — press 'q', Esc, or Enter to exit]";
               term.scrollTop = term.scrollHeight;
             }, 90);
-            activeLoop = { timer, el: null };
+            activeLoop = { timer };
           }
 
           function startBtop() {
             const box = document.createElement("pre");
-            box.style.margin = "6px 0";
-            box.style.color = "#d8dee9";
+            box.style.margin = "6px 0"; box.style.color = "#d8dee9";
             term.appendChild(box);
             const bar = (pct) => "█".repeat(Math.round(pct / 5)) + "░".repeat(20 - Math.round(pct / 5));
             const timer = setInterval(() => {
@@ -1388,21 +1560,20 @@ YMMMUP^
                 `└──────────────────── press 'q' to exit ───┘`;
               term.scrollTop = term.scrollHeight;
             }, 400);
-            activeLoop = { timer, el: null };
+            activeLoop = { timer };
           }
 
           function addPrompt() {
             if (activeLoop) return;
             const row = document.createElement("div");
             row.className = "tide-row";
-            const nowStr = new Date().toTimeString().slice(0, 8);
             row.innerHTML = `
               <div class="tide-left">
                 <span class="tide-pill">/cobalt</span>
-                <span class="tide-dir">~</span>
+                <span class="tide-dir">${esc(cwd)}</span>
                 <input class="term-input" type="text" spellcheck="false" />
               </div>
-              <span class="tide-time">${nowStr}</span>
+              <span class="tide-time">${new Date().toTimeString().slice(0, 8)}</span>
             `;
             term.appendChild(row);
             const inp = row.querySelector(".term-input");
@@ -1420,11 +1591,7 @@ YMMMUP^
               } else if (e.key === "Enter") {
                 const cmd = inp.value.trim();
                 inp.disabled = true;
-                if (cmd) {
-                  history.push(cmd);
-                  histIdx = history.length;
-                  runCmd(cmd);
-                }
+                if (cmd) { history.push(cmd); histIdx = history.length; runCmd(cmd); }
                 if (!activeLoop) addPrompt();
               }
             });
@@ -1433,38 +1600,74 @@ YMMMUP^
           function runCmd(raw) {
             const [cmd, ...args] = raw.split(/\s+/);
             const rest = args.join(" ");
+            const curDir = vfs[cwd];
+
             switch (cmd.toLowerCase()) {
               case "help":
-                print("Commands: fastfetch, cava, cmatrix, btop, ls, cat <file>, wallpaper <url>, bg, open <app>, search <q>, clear");
+                print([
+                  "Available commands:",
+                  "  fastfetch          System info & ASCII logo",
+                  "  ls | cd | pwd      Browse virtual directories",
+                  "  cat <file>         Read file contents",
+                  "  date | whoami      Current time / user",
+                  "  cava               Terminal audio bars",
+                  "  cmatrix            Terminal matrix rain",
+                  "  btop               Live CPU/RAM/FPS monitor",
+                  "  timer <mins|stop>  Control top-bar focus timer",
+                  "  wallpaper <url>    Set web URL as background",
+                  "  bg                 Open background switcher",
+                  "  open <app>         Launch (kitty|banger|media|bg|files|notes)",
+                  "  search <query>     Search on Banger",
+                  "  clear              Clear terminal"
+                ].join("\n"));
                 break;
               case "fastfetch":
-              case "neofetch":
                 printFastfetch();
+                break;
+              case "pwd":
+                print(cwd.replace("~", "/home/cobalt"));
+                break;
+              case "ls":
+                print([...curDir.dirs.map(d => d + "/"), ...Object.keys(curDir.files)].join("  "), "#88c0d0");
+                break;
+              case "cd": {
+                if (!rest || rest === "~") cwd = "~";
+                else if (rest === "..") cwd = "~";
+                else if (curDir.dirs.includes(rest.replace(/\/$/, ""))) cwd = cwd + "/" + rest.replace(/\/$/, "");
+                else print(`cd: ${rest}: No such directory`, "#f7768e");
+                break;
+              }
+              case "cat": {
+                const f = curDir.files[rest];
+                if (!f) print(`cat: ${rest || "(empty)"}: No such file`, "#f7768e");
+                else print(typeof f === "function" ? f() : f);
+                break;
+              }
+              case "date":
+                print(new Date().toString());
+                break;
+              case "whoami":
+                print("cobalt");
                 break;
               case "cava":
                 startCava();
                 break;
               case "cmatrix":
-                startMatrix();
+                startCmatrix();
                 break;
               case "btop":
                 startBtop();
                 break;
-              case "ls":
-                print("Desktop  Documents  Pictures  hyprland.lua  readme.txt", "#88c0d0");
-                break;
-              case "cat":
-                print(files[rest] || `cat: ${rest || "(empty)"}: No such file`, files[rest] ? null : "#f7768e");
-                break;
-              case "whoami":
-                print("cobalt");
+              case "timer":
+                if (!rest || rest === "start") { if (!timerRunning) toggleTimer(); print("Timer started."); }
+                else if (rest === "stop" || rest === "pause") { if (timerRunning) toggleTimer(); print("Timer paused."); }
+                else if (rest === "reset") { resetTimer(25); print("Timer reset to 25:00."); }
+                else if (!isNaN(Number(rest)) && Number(rest) > 0) { resetTimer(Number(rest)); toggleTimer(); print(`Focus timer started for ${rest}m.`); }
+                else print("Usage: timer [minutes|start|stop|reset]");
                 break;
               case "wallpaper":
                 if (!rest) openWallpapers();
-                else {
-                  addCustomWallpaper(rest);
-                  print("Wallpaper switched to: " + rest, "#9ece6a");
-                }
+                else { addCustomWallpaper(rest); print("Wallpaper set: " + rest, "#9ece6a"); }
                 break;
               case "bg":
                 openWallpapers();
@@ -1480,7 +1683,7 @@ YMMMUP^
                 term.innerHTML = "";
                 break;
               default:
-                print(`fish: Unknown command: ${cmd} (try 'help')`, "#f7768e");
+                print(`fish: Unknown command '${cmd}' (type 'help')`, "#f7768e");
             }
           }
 
@@ -1490,7 +1693,6 @@ YMMMUP^
               stopLoop();
             }
           });
-
           term.addEventListener("click", () => {
             if (activeLoop) return;
             const active = term.querySelector(".term-input:not(:disabled)");
@@ -1502,13 +1704,6 @@ YMMMUP^
           addPrompt();
         }
       });
-    }
-
-    // ================= WALLPAPER & WEB URL SWITCHER =================
-    const wpWindowRefs = new Set();
-
-    function refreshWallpaperWindows() {
-      wpWindowRefs.forEach(fn => fn());
     }
 
     function openWallpapers() {
@@ -1528,10 +1723,7 @@ YMMMUP^
                     <option value="image">Image / GIF</option>
                     <option value="webpage">Webpage Iframe</option>
                   </select>
-                  <button class="wp-btn" id="wp-add-btn">Set & Save</button>
-                </div>
-                <div style="font-size:11px;color:var(--text-dim);">
-                  Tip: Direct images (.png/.jpg/.gif), YouTube links (muted loop), and embeddable sites load right behind your windows!
+                  <button class="wp-btn" id="wp-add-btn">Set &amp; Save</button>
                 </div>
               </div>
               <div style="font-weight:700;font-size:12px;">Switch Backgrounds (Built-in + Saved URLs)</div>
@@ -1545,14 +1737,12 @@ YMMMUP^
           const cardsEl = body.querySelector("#wp-cards");
 
           function renderCards() {
-            const custom = loadCustomWps();
-            const all = [...BUILTIN_WPS, ...custom];
+            const all = [...BUILTIN_WPS, ...loadCustomWps()];
             cardsEl.innerHTML = "";
             all.forEach(wp => {
               const card = document.createElement("div");
               card.className = "wp-card" + (wp.id === activeWpId ? " active" : "");
-              let thumbStyle = "";
-              let thumbInner = wp.preview || "🌐";
+              let thumbStyle = "", thumbInner = wp.preview || "🌐";
               if (wp.type === "builtin") {
                 if (wp.id === "saturn") thumbStyle = "background:#040406;";
                 if (wp.id === "dunes") thumbStyle = "background:linear-gradient(#0b1021,#18233f);";
@@ -1562,7 +1752,7 @@ YMMMUP^
                 thumbStyle = `background-image:url('${esc(wp.url)}');`;
                 thumbInner = "";
               } else if (extractYouTubeId(wp.url)) {
-                thumbInner = "▶️";
+                thumbInner = "▶";
                 thumbStyle = "background:#14080c;";
               }
 
@@ -1575,8 +1765,7 @@ YMMMUP^
               `;
               card.addEventListener("click", (e) => {
                 if (e.target.classList.contains("wp-del")) {
-                  const next = loadCustomWps().filter(x => x.id !== wp.id);
-                  saveCustomWps(next);
+                  saveCustomWps(loadCustomWps().filter(x => x.id !== wp.id));
                   if (activeWpId === wp.id) applyWallpaper("saturn");
                   else renderCards();
                 } else {
@@ -1590,12 +1779,9 @@ YMMMUP^
           body.querySelector("#wp-add-btn").addEventListener("click", () => {
             if (!urlInp.value.trim()) return;
             addCustomWallpaper(urlInp.value, nameInp.value, kindSel.value);
-            urlInp.value = "";
-            nameInp.value = "";
+            urlInp.value = ""; nameInp.value = "";
           });
-          urlInp.addEventListener("keydown", (e) => {
-            if (e.key === "Enter") body.querySelector("#wp-add-btn").click();
-          });
+          urlInp.addEventListener("keydown", (e) => { if (e.key === "Enter") body.querySelector("#wp-add-btn").click(); });
 
           wpWindowRefs.add(renderCards);
           record.onClose = () => wpWindowRefs.delete(renderCards);
@@ -1604,21 +1790,29 @@ YMMMUP^
       });
     }
 
-    // ================= BANGER BROWSER (Fixed Live Search) =================
-    function openBrowser(initialQuery = null) {
+    const BANGS = {
+      "!yt": "https://www.youtube.com/results?search_query=",
+      "!gh": "https://github.com/search?q=",
+      "!sp": "https://open.spotify.com/search/",
+      "!arch": "https://wiki.archlinux.org/index.php?search=",
+      "!r": "https://www.reddit.com/search/?q=",
+      "!g": "https://www.google.com/search?q="
+    };
+
+    function openBrowser(initialInput = null) {
       createWindow({
         app: "browser",
-        title: "Banger Browser",
+        title: "banger — linux browser",
         buildContent: (body, win) => {
           body.innerHTML = `
             <div class="browser-shell">
               <div class="browser-tabs"><button class="b-new-tab" title="New Tab">+</button></div>
               <div class="browser-nav">
-                <button class="nav-btn" data-act="back">←</button>
-                <button class="nav-btn" data-act="home">⌂</button>
-                <input class="url-bar" type="text" placeholder="Search Banger or enter any URL..." />
-                <button class="nav-btn" data-act="go">↵</button>
-                <button class="set-bg-btn" title="Use current URL as Cobalt OS wallpaper">Set as BG</button>
+                <button class="nav-btn" data-act="back" title="Back">←</button>
+                <button class="nav-btn" data-act="home" title="Banger Home">⌂</button>
+                <input class="url-bar" type="text" placeholder="Search Banger, use !yt/!gh/!g, or enter URL..." />
+                <button class="nav-btn" data-act="go" title="Go">↵</button>
+                <button class="set-bg-btn" title="Set current URL as Cobalt OS background">Set as BG</button>
               </div>
               <div class="browser-viewport"></div>
             </div>
@@ -1646,18 +1840,17 @@ YMMMUP^
             });
           }
 
-          function addTab(mode = "home", value = "") {
+          function addTab(initial = "") {
             const id = ++tabCounter;
-            const tab = { id, title: "Banger", mode, value, history: [] };
+            const tab = { id, title: "banger", mode: "home", value: "", history: [] };
             tabs.push(tab);
             switchTab(id);
-            if (mode === "search" && value) runBangerSearch(tab, value);
-            if (mode === "url" && value) loadUrlInTab(tab, value);
+            if (initial) navigateInput(tab, initial);
           }
 
           function closeTab(id) {
             if (tabs.length === 1) {
-              tabs[0].mode = "home"; tabs[0].value = ""; tabs[0].title = "Banger";
+              tabs[0].mode = "home"; tabs[0].value = ""; tabs[0].title = "banger";
               switchTab(tabs[0].id);
               return;
             }
@@ -1670,7 +1863,7 @@ YMMMUP^
             activeTabId = id;
             const tab = tabs.find(t => t.id === id);
             if (!tab) return;
-            titleEl.textContent = `${tab.title} — Banger`;
+            titleEl.textContent = `${tab.title} — banger`;
             urlBar.value = tab.mode === "home" ? "banger://home"
               : tab.mode === "search" ? `banger://search?q=${tab.value}`
               : tab.value;
@@ -1685,13 +1878,21 @@ YMMMUP^
               viewport.innerHTML = `
                 <div class="banger-home">
                   ${logoHtml("banger-logo")}
+                  <div style="font-size:11px;color:var(--text-dim);margin-bottom:16px;">cobalt linux search · external links auto-open in new tab ↗</div>
                   <form class="banger-search-box" id="bh-form">
-                    <span style="color:#9aa0a6">🔍</span>
-                    <input type="text" id="bh-inp" placeholder="Search Banger or paste a URL..." autofocus />
+                    <span style="color:var(--accent)">&gt;</span>
+                    <input type="text" id="bh-inp" placeholder="search or !yt !gh !sp !arch !g or https://..." autofocus />
                   </form>
                   <div class="banger-btns">
-                    <button class="banger-btn" id="bh-go">Banger Search</button>
-                    <button class="banger-btn" id="bh-lucky">I'm Feeling Banger</button>
+                    <button class="banger-btn" id="bh-go">banger search</button>
+                    <button class="banger-btn" id="bh-google">google ↗</button>
+                  </div>
+                  <div class="banger-bangs">
+                    <span class="bang-pill" data-b="!yt ">!yt</span>
+                    <span class="bang-pill" data-b="!gh ">!gh</span>
+                    <span class="bang-pill" data-b="!sp ">!sp</span>
+                    <span class="bang-pill" data-b="!arch ">!arch</span>
+                    <span class="bang-pill" data-b="!g ">!g</span>
                   </div>
                 </div>
               `;
@@ -1699,22 +1900,27 @@ YMMMUP^
               const sub = () => { if (inp.value.trim()) navigateInput(tab, inp.value.trim()); };
               viewport.querySelector("#bh-form").addEventListener("submit", (e) => { e.preventDefault(); sub(); });
               viewport.querySelector("#bh-go").addEventListener("click", sub);
-              viewport.querySelector("#bh-lucky").addEventListener("click", () => {
-                window.open("https://www.google.com/search?btnI=1&q=" + encodeURIComponent(inp.value.trim() || "hyprland rice"), "_blank", "noopener");
+              viewport.querySelector("#bh-google").addEventListener("click", () => {
+                window.open("https://www.google.com/search?q=" + encodeURIComponent(inp.value.trim() || "cobalt linux"), "_blank", "noopener");
+              });
+              viewport.querySelectorAll(".bang-pill").forEach(p => {
+                p.addEventListener("click", () => { inp.value = p.dataset.b; inp.focus(); });
               });
             } else if (tab.mode === "search") {
               viewport.innerHTML = tab.html || "";
               wireSerp(tab);
-            } else if (tab.mode === "url") {
+            } else if (tab.mode === "external") {
               viewport.innerHTML = `
-                <div style="display:flex;flex-direction:column;height:100%;">
-                  <div style="background:#f1f3f4;padding:4px 10px;font-size:11px;color:#5f6368;display:flex;justify-content:space-between;border-bottom:1px solid #e0e2e6;">
-                    <span>Iframe view (if a site blocks framing, open externally)</span>
-                    <a href="${esc(tab.value)}" target="_blank" rel="noopener" style="color:#1a73e8;text-decoration:none;">Open in real tab ↗</a>
+                <div class="banger-home" style="gap:12px;">
+                  <div style="font-size:14px;color:#9ece6a;">↗ Opened in new browser tab</div>
+                  <div style="font-size:12px;color:var(--text-dim);word-break:break-all;max-width:480px;text-align:center;">${esc(tab.value)}</div>
+                  <div class="banger-btns">
+                    <a class="google-open-btn" href="${esc(tab.value)}" target="_blank" rel="noopener">Open Again ↗</a>
+                    <button class="banger-btn" id="ext-set-bg">Use as Background</button>
                   </div>
-                  <iframe src="${esc(tab.value)}" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
                 </div>
               `;
+              viewport.querySelector("#ext-set-bg").addEventListener("click", () => addCustomWallpaper(tab.value));
             }
           }
 
@@ -1723,35 +1929,33 @@ YMMMUP^
             if (f) f.addEventListener("submit", (e) => {
               e.preventDefault();
               const q = viewport.querySelector("#bs-inp").value.trim();
-              if (q) runBangerSearch(tab, q);
+              if (q) navigateInput(tab, q);
             });
             const lg = viewport.querySelector(".banger-logo-sm");
-            if (lg) lg.addEventListener("click", () => { tab.mode = "home"; tab.title = "Banger"; switchTab(tab.id); });
-            viewport.querySelectorAll(".serp-open-inner").forEach(a => {
-              a.addEventListener("click", (e) => { e.preventDefault(); loadUrlInTab(tab, a.dataset.url); });
-            });
+            if (lg) lg.addEventListener("click", () => { tab.mode = "home"; tab.title = "banger"; switchTab(tab.id); });
           }
 
           async function runBangerSearch(tab, query) {
             tab.history.push({ mode: tab.mode, value: tab.value, title: tab.title });
-            tab.mode = "search"; tab.value = query; tab.title = `${query} - Banger`;
+            tab.mode = "search"; tab.value = query; tab.title = `${query} - banger`;
             const googleUrl = "https://www.google.com/search?q=" + encodeURIComponent(query);
             const headerHtml = `
               <div class="banger-serp-header">
                 ${logoHtml("banger-logo-sm")}
-                <form class="banger-search-box" id="bs-form" style="height:38px;max-width:460px;">
+                <form class="banger-search-box" id="bs-form" style="height:36px;max-width:460px;">
+                  <span style="color:var(--accent)">&gt;</span>
                   <input type="text" id="bs-inp" value="${esc(query)}" />
                 </form>
               </div>
               <div class="banger-serp-body">
                 <div class="google-bridge-card">
                   <div>
-                    <div style="font-weight:700;font-size:13.5px;">Search "${esc(query)}" on Google</div>
-                    <div style="font-size:12px;color:#5f6368;">Browsers block Google inside iframes—click here for full Google results.</div>
+                    <div style="font-weight:700;font-size:13px;">Search "${esc(query)}" on Google</div>
+                    <div style="font-size:11.5px;color:var(--text-dim);">Opens directly in a new tab—zero iframe blocks.</div>
                   </div>
                   <a class="google-open-btn" href="${esc(googleUrl)}" target="_blank" rel="noopener">Open Google ↗</a>
                 </div>
-                <div id="serp-res"><div style="color:#5f6368;">Searching...</div></div>
+                <div id="serp-res"><div style="color:var(--text-dim);">fetching live results...</div></div>
               </div>
             `;
             tab.html = headerHtml;
@@ -1761,15 +1965,15 @@ YMMMUP^
             try {
               const [wRes, hRes] = await Promise.allSettled([
                 fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=5&srsearch=${encodeURIComponent(query)}`).then(r => r.json()),
-                fetch(`https://hn.algolia.com/api/v1/search?hitsPerPage=3&query=${encodeURIComponent(query)}`).then(r => r.json())
+                fetch(`https://hn.algolia.com/api/v1/search?hitsPerPage=4&query=${encodeURIComponent(query)}`).then(r => r.json())
               ]);
               if (wRes.status === "fulfilled" && wRes.value?.query?.search?.length) {
                 for (const it of wRes.value.query.search) {
-                  const u = `https://en.m.wikipedia.org/wiki/${encodeURIComponent(it.title.replace(/ /g, "_"))}`;
+                  const u = `https://en.wikipedia.org/wiki/${encodeURIComponent(it.title.replace(/ /g, "_"))}`;
                   items += `
                     <div class="serp-item">
-                      <div class="serp-cite">https://en.wikipedia.org › ${esc(it.title)}</div>
-                      <a class="serp-title serp-open-inner" href="#" data-url="${esc(u)}">${esc(it.title)} — Wikipedia</a>
+                      <div class="serp-cite">${esc(u)}</div>
+                      <a class="serp-title" href="${esc(u)}" target="_blank" rel="noopener">${esc(it.title)} — Wikipedia ↗</a>
                       <div class="serp-snippet">${esc(it.snippet.replace(/<[^>]+>/g, ""))}...</div>
                     </div>
                   `;
@@ -1781,17 +1985,19 @@ YMMMUP^
                   items += `
                     <div class="serp-item">
                       <div class="serp-cite">${esc(u)}</div>
-                      <a class="serp-title" href="${esc(u)}" target="_blank" rel="noopener">${esc(h.title || "Discussion")}</a>
-                      <div class="serp-snippet">Hacker News · ${h.points ?? 0} points</div>
+                      <a class="serp-title" href="${esc(u)}" target="_blank" rel="noopener">${esc(h.title || "Discussion")} ↗</a>
+                      <div class="serp-snippet">Hacker News · ${h.points ?? 0} points · ${h.num_comments ?? 0} comments</div>
                     </div>
                   `;
                 }
               }
             } catch {}
 
-            if (!items) items = `<div class="serp-item"><a class="serp-title" href="${esc(googleUrl)}" target="_blank" rel="noopener">View "${esc(query)}" on Google ↗</a></div>`;
+            if (!items) {
+              items = `<div class="serp-item"><a class="serp-title" href="${esc(googleUrl)}" target="_blank" rel="noopener">View "${esc(query)}" on Google ↗</a></div>`;
+            }
             if (tab.mode === "search" && tab.value === query) {
-              tab.html = headerHtml.replace('<div id="serp-res"><div style="color:#5f6368;">Searching...</div></div>', `<div id="serp-res">${items}</div>`);
+              tab.html = headerHtml.replace('<div id="serp-res"><div style="color:var(--text-dim);">fetching live results...</div></div>', `<div id="serp-res">${items}</div>`);
               if (activeTabId === tab.id) {
                 const c = viewport.querySelector("#serp-res");
                 if (c) { c.innerHTML = items; wireSerp(tab); }
@@ -1799,24 +2005,39 @@ YMMMUP^
             }
           }
 
-          function loadUrlInTab(tab, rawUrl) {
+          function openExternalTab(tab, rawUrl) {
             const url = /^https?:\/\//i.test(rawUrl) ? rawUrl : "https://" + rawUrl;
+            window.open(url, "_blank", "noopener");
             tab.history.push({ mode: tab.mode, value: tab.value, title: tab.title });
-            tab.mode = "url"; tab.value = url;
+            tab.mode = "external"; tab.value = url;
             try { tab.title = new URL(url).hostname; } catch { tab.title = url; }
             switchTab(tab.id);
           }
 
-          function navigateInput(tab, val) {
-            if (val === "banger://home") { tab.mode = "home"; tab.title = "Banger"; switchTab(tab.id); }
-            else if (/^https?:\/\//i.test(val) || /^[\w-]+\.[a-z]{2,}(\/.*)?$/i.test(val)) loadUrlInTab(tab, val);
-            else runBangerSearch(tab, val);
+          function navigateInput(tab, raw) {
+            const val = raw.trim();
+            if (!val) return;
+            if (val === "banger://home") {
+              tab.mode = "home"; tab.title = "banger"; switchTab(tab.id); return;
+            }
+            const parts = val.split(/\s+/);
+            const bang = parts[0].toLowerCase();
+            if (BANGS[bang]) {
+              const q = parts.slice(1).join(" ");
+              openExternalTab(tab, BANGS[bang] + encodeURIComponent(q));
+              return;
+            }
+            if (/^https?:\/\//i.test(val) || /^[\w-]+\.[a-z]{2,}(\/.*)?$/i.test(val)) {
+              openExternalTab(tab, val);
+            } else {
+              runBangerSearch(tab, val);
+            }
           }
 
-          newTabBtn.addEventListener("click", () => addTab("home"));
+          newTabBtn.addEventListener("click", () => addTab(""));
           body.querySelector('[data-act="home"]').addEventListener("click", () => {
             const t = tabs.find(x => x.id === activeTabId);
-            t.mode = "home"; t.title = "Banger"; switchTab(t.id);
+            t.mode = "home"; t.title = "banger"; switchTab(t.id);
           });
           body.querySelector('[data-act="back"]').addEventListener("click", () => {
             const t = tabs.find(x => x.id === activeTabId);
@@ -1836,19 +2057,15 @@ YMMMUP^
 
           body.querySelector(".set-bg-btn").addEventListener("click", () => {
             const val = urlBar.value.trim();
-            if (val && !val.startsWith("banger://")) {
-              addCustomWallpaper(val);
-            } else {
-              openWallpapers();
-            }
+            if (val && !val.startsWith("banger://")) addCustomWallpaper(val);
+            else openWallpapers();
           });
 
-          addTab(initialQuery ? "search" : "home", initialQuery || "");
+          addTab(initialInput || "");
         }
       });
     }
 
-    // ================= FILES & NOTES =================
     function openFiles() {
       createWindow({
         app: "files",
@@ -1858,6 +2075,7 @@ YMMMUP^
             <div class="files-wrap">
               <div class="file-card" data-open="kitty"><div>⚙️</div><span>kitty.desktop</span></div>
               <div class="file-card" data-open="browser"><div>🌐</div><span>banger.desktop</span></div>
+              <div class="file-card" data-open="media"><div>🎵</div><span>media.desktop</span></div>
               <div class="file-card" data-open="wallpapers"><div>🪐</div><span>wallpapers</span></div>
               <div class="file-card" data-open="notes"><div>📄</div><span>notes.txt</span></div>
             </div>
@@ -1877,22 +2095,22 @@ YMMMUP^
           body.innerHTML = `<textarea class="notes-area"></textarea>`;
           const ta = body.querySelector("textarea");
           ta.value = localStorage.getItem("cobaltos_notes") ??
-            "# Cobalt OS (/cobalt)\n\n- Alt+Enter: Kitty Terminal\n- Alt+Space: Rofi Launcher\n- Alt+V: Toggle Tile / Float\n- Alt+Q: Close Window\n- Alt+1..5: Switch Workspaces\n\nTry 'cava', 'cmatrix', 'btop', or 'wallpaper <url>' in Kitty!";
+            "# Cobalt OS (/cobalt)\n\n- Alt+Enter: Kitty Terminal\n- Alt+Space: Rofi Launcher\n- Alt+V: Toggle Float / Tile\n- Alt+Q: Close Window\n- Alt+1..5: Switch Workspaces\n\nTry 'cava', 'cmatrix', 'btop', 'timer 10', or 'wallpaper <url>' in Kitty!";
           ta.addEventListener("input", () => localStorage.setItem("cobaltos_notes", ta.value));
         }
       });
     }
 
-    // ================= ROFI LAUNCHER & SHORTCUTS =================
     const rofiOverlay = document.getElementById("rofi-overlay");
     const rofiInput = document.getElementById("rofi-input");
     const rofiList = document.getElementById("rofi-list");
 
     const ROFI_ITEMS = [
       { id: "kitty", label: "kitty (terminal)", hint: "Alt+Enter", action: () => openKitty() },
-      { id: "browser", label: "banger (browser)", hint: "search & web", action: () => openBrowser() },
+      { id: "browser", label: "banger (browser)", hint: "search & links", action: () => openBrowser() },
+      { id: "media", label: "media (spotify + mp3 + cava)", hint: "audio player", action: () => openMedia() },
       { id: "wallpapers", label: "bg switcher (urls & themes)", hint: "change wallpaper", action: () => openWallpapers() },
-      { id: "cava", label: "cava (visualizer)", hint: "terminal audio", action: () => openKitty("cava") },
+      { id: "cava", label: "cava (terminal visualizer)", hint: "terminal audio", action: () => openKitty("cava") },
       { id: "files", label: "files (/home/cobalt)", hint: "file manager", action: () => openFiles() },
       { id: "notes", label: "notes.txt", hint: "scratchpad", action: () => openNotes() },
       { id: "toggle-layout", label: "toggle tile / float", hint: "Alt+V", action: () => document.getElementById("layout-btn").click() }
@@ -1905,11 +2123,10 @@ YMMMUP^
       const ql = q.toLowerCase();
       let items = ROFI_ITEMS.filter(it => it.label.toLowerCase().includes(ql) || it.hint.toLowerCase().includes(ql));
 
-      // If user types a URL directly into Rofi, offer instant "Set as Background"!
       if (/^https?:\/\//i.test(q) || /^[\w-]+\.[a-z]{2,}(\/.*)?$/i.test(q)) {
         items = [
           { id: "set-wp", label: `Set "${q}" as Background`, hint: "wallpaper", action: () => addCustomWallpaper(q) },
-          { id: "open-url", label: `Open "${q}" in Banger`, hint: "browser", action: () => openBrowser(q) },
+          { id: "open-url", label: `Open "${q}" in new tab ↗`, hint: "browser", action: () => openBrowser(q) },
           ...items
         ];
       }
@@ -1929,9 +2146,7 @@ YMMMUP^
     function toggleRofi() {
       const open = rofiOverlay.classList.toggle("open");
       if (open) {
-        rofiInput.value = "";
-        rofiIdx = 0;
-        renderRofi();
+        rofiInput.value = ""; rofiIdx = 0; renderRofi();
         setTimeout(() => rofiInput.focus(), 10);
       }
     }
@@ -1953,6 +2168,7 @@ YMMMUP^
     function launchApp(app) {
       if (app === "kitty" || app === "terminal") openKitty();
       else if (app === "browser" || app === "banger") openBrowser();
+      else if (app === "media" || app === "music") openMedia();
       else if (app === "wallpapers" || app === "bg") openWallpapers();
       else if (app === "files") openFiles();
       else if (app === "notes") openNotes();
@@ -1962,7 +2178,6 @@ YMMMUP^
       btn.addEventListener("click", () => launchApp(btn.dataset.launch));
     });
 
-    // Global Hyprland-style Keybinds (Alt + key)
     window.addEventListener("keydown", (e) => {
       if (!e.altKey) return;
       if (e.code === "Space") { e.preventDefault(); toggleRofi(); }
@@ -1972,7 +2187,9 @@ YMMMUP^
       else if (/^[1-5]$/.test(e.key)) { e.preventDefault(); switchWorkspace(Number(e.key)); }
     });
 
-    // ================= BOOT COBALT OS =================
+    renderTimer();
+    updateStats();
+    setInterval(updateStats, 1000);
     applyWallpaper(activeWpId);
     openKitty();
     openBrowser();
