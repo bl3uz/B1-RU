@@ -3,20 +3,40 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BangerOS Linux — Desktop</title>
+  <title>Cobalt OS — /cobalt</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --panel-bg: rgba(18, 19, 26, 0.82);
-      --dock-bg: rgba(24, 26, 36, 0.72);
-      --win-bg: #1e2029;
-      --win-header: #262936;
-      --win-border: rgba(255, 255, 255, 0.12);
-      --text-main: #eef0f7;
-      --text-dim: #9aa0b4;
-      --accent: #3584e4;
-      --wallpaper: radial-gradient(circle at 20% 25%, #3b2d7a 0%, transparent 45%),
-                   radial-gradient(circle at 80% 70%, #0f6b75 0%, transparent 50%),
-                   linear-gradient(135deg, #0d101c 0%, #1a1530 50%, #0b1b26 100%);
+      --bg-bar: rgba(8, 9, 13, 0.88);
+      --bg-win: rgba(12, 13, 18, 0.78);
+      --bg-header: rgba(18, 20, 27, 0.92);
+      --border-active: #ffffff;
+      --border-inactive: rgba(255, 255, 255, 0.22);
+      --accent: #7aa2f7;
+      --text: #eceff4;
+      --text-dim: #7c8296;
+      --font-mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
+      --font-pixel: "Silkscreen", "JetBrains Mono", monospace;
+    }
+
+    /* Theme overrides synced with built-in wallpapers */
+    body[data-theme="saturn"] {
+      --border-active: #ffffff;
+      --accent: #a8b5ff;
+    }
+    body[data-theme="dunes"] {
+      --border-active: #89b4fa;
+      --accent: #89b4fa;
+    }
+    body[data-theme="tokyonight"] {
+      --border-active: #7dcfff;
+      --accent: #bb9af7;
+    }
+    body[data-theme="matrix"] {
+      --border-active: #38bdf8;
+      --accent: #38bdf8;
     }
 
     * { box-sizing: border-box; user-select: none; }
@@ -24,178 +44,216 @@
       margin: 0; padding: 0;
       width: 100%; height: 100%;
       overflow: hidden;
-      font-family: -apple-system, BlinkMacSystemFont, "Ubuntu", "Segoe UI", Roboto, sans-serif;
-      color: var(--text-main);
-      background: #0d101c;
+      background: #040406;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 13px;
     }
 
     body.interacting iframe { pointer-events: none; }
 
-    /* Desktop Background */
-    #desktop {
-      position: relative;
-      width: 100vw;
-      height: 100vh;
-      background: var(--wallpaper);
-      background-size: cover;
+    /* ================= BACKGROUND LAYER ================= */
+    #bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
       overflow: hidden;
-      transition: background 0.4s ease;
+      background: #040406;
     }
+    #bg-canvas, #bg-img, #bg-iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: none;
+    }
+    #bg-img { object-fit: cover; }
+    #bg-iframe { pointer-events: none; }
+    #bg-layer.interactive-bg #bg-iframe { pointer-events: auto; }
 
-    /* Top Linux Panel */
-    #top-panel {
+    /* ================= QUICKSHELL TOP BAR ================= */
+    #topbar {
       position: fixed;
       top: 0; left: 0; right: 0;
-      height: 32px;
-      background: var(--panel-bg);
-      backdrop-filter: blur(14px);
-      border-bottom: 1px solid rgba(255,255,255,0.08);
+      height: 30px;
+      background: var(--bg-bar);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(255,255,255,0.12);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 12px;
-      font-size: 13px;
-      font-weight: 500;
+      padding: 0 10px;
       z-index: 9000;
+      font-size: 12px;
     }
 
-    .panel-btn {
-      padding: 3px 10px;
-      border-radius: 999px;
+    .bar-group { display: flex; align-items: center; gap: 4px; }
+
+    .bar-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text);
+      padding: 2px 8px;
       cursor: pointer;
-      transition: background 0.15s;
-      display: flex;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      display: inline-flex;
       align-items: center;
       gap: 6px;
+      transition: background 0.12s, border-color 0.12s;
     }
-    .panel-btn:hover { background: rgba(255,255,255,0.12); }
+    .bar-btn:hover { background: rgba(255,255,255,0.1); }
+    .bar-btn.brand {
+      font-weight: 700;
+      color: #fff;
+      border-right: 1px solid rgba(255,255,255,0.15);
+      margin-right: 4px;
+      padding-right: 10px;
+    }
 
-    #clock { font-variant-numeric: tabular-nums; }
+    .ws-btn {
+      width: 22px; height: 22px;
+      display: grid; place-items: center;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+      position: relative;
+    }
+    .ws-btn:hover { color: #fff; background: rgba(255,255,255,0.08); }
+    .ws-btn.active {
+      color: #040406;
+      background: var(--border-active);
+      font-weight: 700;
+    }
+    .ws-btn.has-wins:not(.active)::after {
+      content: "";
+      position: absolute;
+      bottom: 1px;
+      width: 4px; height: 4px;
+      background: var(--accent);
+    }
 
-    /* System Menu Popover */
-    #sys-menu {
+    .bar-sep {
+      width: 1px; height: 14px;
+      background: rgba(255,255,255,0.16);
+      margin: 0 4px;
+    }
+
+    /* ================= /cobalt SYSTEM DASHBOARD POPUP ================= */
+    #dashboard-pop {
       position: fixed;
-      top: 40px; right: 12px;
-      width: 240px;
-      background: rgba(30, 32, 43, 0.94);
-      backdrop-filter: blur(18px);
-      border: 1px solid var(--win-border);
-      border-radius: 14px;
+      top: 36px; left: 10px;
+      width: 310px;
+      background: rgba(9, 10, 14, 0.94);
+      backdrop-filter: blur(16px);
+      border: 2px solid var(--border-active);
       padding: 14px;
-      box-shadow: 0 18px 40px rgba(0,0,0,0.45);
       z-index: 9500;
       display: none;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.65);
     }
-    #sys-menu.open { display: block; }
-    #sys-menu h4 { margin: 0 0 10px; font-size: 12px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.06em; }
-    .wp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .wp-swatch {
-      height: 38px; border-radius: 8px; cursor: pointer;
-      border: 2px solid transparent; transition: transform 0.15s, border-color 0.15s;
-    }
-    .wp-swatch:hover { transform: scale(1.05); border-color: #fff; }
-
-    /* Desktop Icons */
-    #desktop-icons {
-      position: absolute;
-      top: 48px; left: 16px;
+    #dashboard-pop.open { display: block; }
+    .dash-head {
       display: flex;
-      flex-direction: column;
-      gap: 14px;
-      z-index: 10;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+      padding-bottom: 8px;
     }
-
-    .d-icon {
-      width: 78px;
-      padding: 8px 4px;
-      border-radius: 10px;
+    .dash-head .handle { font-family: var(--font-pixel); font-size: 15px; color: #fff; }
+    .dash-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .dash-card {
+      border: 1px solid rgba(255,255,255,0.16);
+      padding: 10px;
+      background: rgba(255,255,255,0.03);
+    }
+    .dash-lbl { font-size: 11px; color: var(--text-dim); margin-bottom: 4px; }
+    .dash-val { font-size: 16px; font-weight: 700; color: #fff; }
+    .dash-foot {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255,255,255,0.12);
       display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      text-align: center;
-      transition: background 0.15s;
-    }
-    .d-icon:hover { background: rgba(255,255,255,0.1); }
-    .d-icon.selected { background: rgba(53, 132, 228, 0.35); outline: 1px solid rgba(53,132,228,0.6); }
-    .d-icon .glyph {
-      width: 44px; height: 44px;
-      border-radius: 12px;
-      display: grid; place-items: center;
-      font-size: 22px;
-      box-shadow: 0 6px 14px rgba(0,0,0,0.3);
-    }
-    .d-icon span {
-      font-size: 12px;
-      text-shadow: 0 1px 4px rgba(0,0,0,0.9);
-      line-height: 1.2;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-dim);
     }
 
-    /* Windows Layer */
+    /* ================= WINDOWS LAYER (HYPRLAND 0px SHARP) ================= */
     #windows-layer {
-      position: absolute;
-      inset: 32px 0 0 0;
+      position: fixed;
+      inset: 30px 0 0 0;
+      z-index: 100;
       pointer-events: none;
+    }
+
+    @keyframes hyprSlideUp {
+      from { opacity: 0; transform: translateY(22px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
     .window {
       position: absolute;
-      background: var(--win-bg);
-      border: 1px solid var(--win-border);
-      border-radius: 12px;
-      box-shadow: 0 22px 55px rgba(0,0,0,0.55);
+      background: var(--bg-win);
+      backdrop-filter: blur(14px);
+      border: 2px solid var(--border-inactive);
+      border-radius: 0;
       display: flex;
       flex-direction: column;
       overflow: hidden;
       pointer-events: auto;
-      min-width: 320px;
-      min-height: 220px;
+      animation: hyprSlideUp 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: left 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+                  top 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+                  width 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+                  height 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+                  border-color 0.12s;
     }
-    .window.minimized { display: none; }
+    .window.no-anim { transition: border-color 0.12s; }
+    .window.active { border-color: var(--border-active); box-shadow: 0 14px 40px rgba(0,0,0,0.6); }
+    .window.hidden-ws { display: none; }
     .window.maximized {
-      top: 0 !important;
-      left: 0 !important;
-      width: 100% !important;
-      height: calc(100vh - 32px) !important;
-      border-radius: 0;
+      left: 0 !important; top: 0 !important;
+      width: 100% !important; height: 100% !important;
     }
 
     .win-titlebar {
-      height: 38px;
-      background: var(--win-header);
-      border-bottom: 1px solid rgba(255,255,255,0.07);
+      height: 28px;
+      background: var(--bg-header);
+      border-bottom: 1px solid rgba(255,255,255,0.1);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 12px;
+      padding: 0 8px;
       cursor: grab;
       flex-shrink: 0;
+      font-size: 12px;
     }
     .win-titlebar:active { cursor: grabbing; }
-    .win-title {
-      font-size: 13px;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--text-main);
-    }
-    .win-controls { display: flex; gap: 8px; align-items: center; }
+    .win-title { display: flex; align-items: center; gap: 8px; color: var(--text); overflow: hidden; white-space: nowrap; }
+    .win-badge { font-size: 10px; color: var(--accent); border: 1px solid rgba(255,255,255,0.2); padding: 0 4px; }
+    .win-controls { display: flex; gap: 4px; }
     .win-ctrl {
-      width: 14px; height: 14px;
-      border-radius: 50%;
-      border: none;
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.18);
+      color: var(--text-dim);
+      width: 20px; height: 18px;
+      font-family: var(--font-mono);
+      font-size: 11px;
       cursor: pointer;
       display: grid; place-items: center;
-      font-size: 9px;
-      color: transparent;
-      transition: filter 0.15s, color 0.15s;
     }
-    .win-ctrl:hover { filter: brightness(1.15); color: rgba(0,0,0,0.75); }
-    .ctrl-min { background: #f6c150; }
-    .ctrl-max { background: #56c963; }
-    .ctrl-close { background: #ed5f58; }
+    .win-ctrl:hover { color: #fff; border-color: #fff; background: rgba(255,255,255,0.1); }
+    .win-ctrl.close:hover { background: #f7768e; border-color: #f7768e; color: #000; }
 
     .win-body {
       flex: 1;
@@ -209,914 +267,1146 @@
     .win-resize {
       position: absolute;
       right: 0; bottom: 0;
-      width: 16px; height: 16px;
+      width: 14px; height: 14px;
       cursor: nwse-resize;
       z-index: 5;
     }
 
-    /* Bottom Dock */
-    #dock {
+    /* ================= ROFI LAUNCHER (Zei Split Style) ================= */
+    #rofi-overlay {
       position: fixed;
-      bottom: 12px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: var(--dock-bg);
-      backdrop-filter: blur(18px);
-      border: 1px solid rgba(255,255,255,0.14);
-      border-radius: 20px;
-      padding: 7px 12px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      box-shadow: 0 14px 36px rgba(0,0,0,0.5);
-      z-index: 9000;
-    }
-
-    .dock-item {
-      position: relative;
-      width: 44px; height: 44px;
-      border-radius: 12px;
-      display: grid; place-items: center;
-      font-size: 22px;
-      cursor: pointer;
-      transition: transform 0.16s ease, background 0.16s;
-    }
-    .dock-item:hover { transform: translateY(-6px) scale(1.1); }
-    .dock-item.running::after {
-      content: "";
-      position: absolute;
-      bottom: -5px;
-      width: 5px; height: 5px;
-      border-radius: 50%;
-      background: #fff;
-    }
-    .dock-sep {
-      width: 1px; height: 28px;
-      background: rgba(255,255,255,0.16);
-      margin: 0 2px;
-    }
-
-    /* Activities App Drawer */
-    #app-drawer {
-      position: fixed;
-      inset: 32px 0 0 0;
-      background: rgba(12, 13, 19, 0.84);
-      backdrop-filter: blur(22px);
-      z-index: 8800;
+      inset: 30px 0 0 0;
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(4px);
+      z-index: 9400;
       display: none;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 28px;
     }
-    #app-drawer.open { display: flex; }
-    .drawer-grid {
+    #rofi-overlay.open { display: flex; }
+
+    #rofi-box {
+      width: 680px;
+      max-width: 94vw;
+      height: 360px;
+      background: #08090c;
+      border: 2px solid var(--border-active);
       display: grid;
-      grid-template-columns: repeat(4, 110px);
-      gap: 22px;
+      grid-template-columns: 260px 1fr;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.8);
     }
-    .drawer-card {
-      padding: 16px 10px;
-      border-radius: 16px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      cursor: pointer;
-      transition: background 0.15s, transform 0.15s;
-    }
-    .drawer-card:hover { background: rgba(255,255,255,0.1); transform: translateY(-3px); }
-    .drawer-card .glyph {
-      width: 58px; height: 58px;
-      border-radius: 16px;
-      display: grid; place-items: center;
-      font-size: 28px;
-    }
-
-    /* ================= BANGER BROWSER APP ================= */
-    .browser-shell {
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-      background: #ffffff;
-      color: #202124;
-    }
-    .browser-tabs {
-      background: #dee1e6;
-      display: flex;
-      align-items: flex-end;
-      padding: 6px 8px 0;
-      gap: 4px;
-      overflow-x: auto;
-      flex-shrink: 0;
-    }
-    .b-tab {
-      max-width: 190px;
-      min-width: 110px;
-      height: 30px;
-      background: rgba(255,255,255,0.45);
-      border-radius: 8px 8px 0 0;
-      padding: 0 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 12px;
-      color: #3c4043;
-      cursor: pointer;
-    }
-    .b-tab.active { background: #ffffff; color: #202124; font-weight: 500; }
-    .b-tab-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .b-tab-close {
-      border: none; background: transparent; cursor: pointer;
-      width: 16px; height: 16px; border-radius: 50%;
-      font-size: 11px; color: #5f6368; display: grid; place-items: center;
-    }
-    .b-tab-close:hover { background: rgba(0,0,0,0.12); }
-    .b-new-tab {
-      width: 26px; height: 26px; margin-bottom: 2px;
-      border: none; background: transparent; border-radius: 50%;
-      font-size: 16px; cursor: pointer; color: #3c4043;
-    }
-    .b-new-tab:hover { background: rgba(0,0,0,0.08); }
-
-    .browser-nav {
-      background: #ffffff;
-      border-bottom: 1px solid #e0e2e6;
-      padding: 6px 10px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-    .nav-btn {
-      width: 28px; height: 28px;
-      border: none; background: transparent; border-radius: 50%;
-      cursor: pointer; font-size: 14px; color: #5f6368;
-      display: grid; place-items: center;
-    }
-    .nav-btn:hover { background: #f1f3f4; }
-    .url-bar {
-      flex: 1;
-      height: 32px;
-      border-radius: 999px;
-      border: 1px solid #dfe1e5;
-      background: #f1f3f4;
-      padding: 0 14px;
-      font-size: 13px;
-      color: #202124;
-      outline: none;
-      user-select: text;
-    }
-    .url-bar:focus { background: #fff; border-color: #4285f4; box-shadow: 0 1px 4px rgba(66,133,244,0.25); }
-
-    .browser-viewport {
-      flex: 1;
-      overflow-y: auto;
-      position: relative;
-      background: #fff;
-    }
-    .browser-viewport iframe {
-      width: 100%; height: 100%; border: none; display: block;
-    }
-
-    /* Banger Search Engine Home (Google-inspired) */
-    .banger-home {
-      min-height: 100%;
+    .rofi-art {
+      border-right: 1px solid rgba(255,255,255,0.15);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 24px 20px 60px;
+      padding: 14px;
+      background: #050507;
+      overflow: hidden;
     }
-    .banger-logo {
-      font-size: 68px;
-      font-weight: 700;
-      letter-spacing: -2px;
-      margin-bottom: 22px;
-      font-family: "Product Sans", Arial, sans-serif;
-    }
-    .banger-logo span:nth-child(1) { color: #4285F4; }
-    .banger-logo span:nth-child(2) { color: #EA4335; }
-    .banger-logo span:nth-child(3) { color: #FBBC05; }
-    .banger-logo span:nth-child(4) { color: #4285F4; }
-    .banger-logo span:nth-child(5) { color: #34A853; }
-    .banger-logo span:nth-child(6) { color: #EA4335; }
-
-    .banger-search-box {
-      width: 100%;
-      max-width: 560px;
-      height: 46px;
-      border: 1px solid #dfe1e5;
-      border-radius: 999px;
-      display: flex;
-      align-items: center;
-      padding: 0 16px;
-      gap: 10px;
-      background: #fff;
-      transition: box-shadow 0.15s;
-    }
-    .banger-search-box:hover, .banger-search-box:focus-within {
-      box-shadow: 0 1px 6px rgba(32,33,36,0.28);
-      border-color: transparent;
-    }
-    .banger-search-box input {
-      flex: 1;
-      border: none;
-      outline: none;
-      font-size: 16px;
-      color: #202124;
-      user-select: text;
-    }
-    .banger-btns {
-      margin-top: 22px;
-      display: flex;
-      gap: 12px;
-    }
-    .banger-btn {
-      background: #f8f9fa;
-      border: 1px solid #f8f9fa;
-      border-radius: 4px;
-      color: #3c4043;
-      font-size: 14px;
-      padding: 9px 18px;
-      cursor: pointer;
-    }
-    .banger-btn:hover { border-color: #dadce0; box-shadow: 0 1px 1px rgba(0,0,0,0.08); }
-
-    .banger-shortcuts {
-      margin-top: 32px;
-      display: flex;
-      gap: 18px;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-    .banger-sc {
-      width: 82px;
-      padding: 10px 6px;
-      border-radius: 10px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      cursor: pointer;
-      font-size: 12px;
-      color: #3c4043;
+    .rofi-art pre {
+      margin: 0;
+      font-size: 9px;
+      line-height: 1.05;
+      color: #d8dee9;
       text-align: center;
     }
-    .banger-sc:hover { background: #f1f3f4; }
-    .banger-sc-icon {
-      width: 42px; height: 42px;
-      border-radius: 50%;
-      background: #f1f3f4;
-      display: grid; place-items: center;
-      font-size: 18px;
+    .rofi-art .art-sub {
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--text-dim);
+      font-family: var(--font-pixel);
     }
-
-    /* Banger SERP (Search Results Page) */
-    .banger-serp-header {
-      padding: 14px 22px;
-      border-bottom: 1px solid #ebebeb;
+    .rofi-right {
       display: flex;
-      align-items: center;
-      gap: 24px;
-      flex-wrap: wrap;
+      flex-direction: column;
+      overflow: hidden;
     }
-    .banger-logo-sm { font-size: 26px; font-weight: 700; letter-spacing: -1px; cursor: pointer; }
-    .banger-logo-sm span:nth-child(1) { color: #4285F4; }
-    .banger-logo-sm span:nth-child(2) { color: #EA4335; }
-    .banger-logo-sm span:nth-child(3) { color: #FBBC05; }
-    .banger-logo-sm span:nth-child(4) { color: #4285F4; }
-    .banger-logo-sm span:nth-child(5) { color: #34A853; }
-    .banger-logo-sm span:nth-child(6) { color: #EA4335; }
-
-    .banger-serp-body {
-      max-width: 700px;
-      padding: 18px 24px 40px;
+    #rofi-input {
+      background: #0d0e13;
+      border: none;
+      border-bottom: 1px solid rgba(255,255,255,0.18);
+      padding: 12px 14px;
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      outline: none;
+      user-select: text;
     }
-    .google-bridge-card {
-      background: #f8f9fa;
-      border: 1px solid #dadce0;
-      border-radius: 12px;
-      padding: 14px 16px;
-      margin-bottom: 22px;
+    #rofi-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px;
+    }
+    .rofi-item {
+      padding: 8px 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .google-open-btn {
-      background: #1a73e8;
-      color: #fff;
-      border: none;
-      border-radius: 999px;
-      padding: 8px 16px;
-      font-size: 13px;
-      font-weight: 500;
       cursor: pointer;
-      text-decoration: none;
+      color: var(--text-dim);
     }
-    .google-open-btn:hover { background: #1557b0; }
-
-    .serp-item { margin-bottom: 22px; }
-    .serp-cite { font-size: 12px; color: #202124; margin-bottom: 3px; }
-    .serp-title {
-      font-size: 19px;
-      color: #1a0dab;
-      text-decoration: none;
-      cursor: pointer;
-      display: inline-block;
-      margin-bottom: 4px;
+    .rofi-item.selected, .rofi-item:hover {
+      background: #ffffff;
+      color: #050507;
+      font-weight: 700;
     }
-    .serp-title:hover { text-decoration: underline; }
-    .serp-snippet { font-size: 14px; color: #4d5156; line-height: 1.5; }
+    .rofi-item .r-hint { font-size: 11px; opacity: 0.7; }
 
-    /* ================= TERMINAL APP ================= */
-    .terminal-wrap {
+    /* ================= KITTY TERMINAL ================= */
+    .kitty-wrap {
       flex: 1;
-      background: #101218;
-      color: #d8dee9;
-      font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
-      font-size: 13px;
-      padding: 12px 14px;
+      background: rgba(6, 7, 10, 0.72);
+      color: #e5e9f0;
+      padding: 10px 12px;
       overflow-y: auto;
-      line-height: 1.5;
+      font-size: 12.5px;
+      line-height: 1.45;
       cursor: text;
     }
     .term-line { white-space: pre-wrap; word-break: break-word; }
-    .term-prompt { color: #88c0d0; font-weight: 600; }
-    .term-input-row { display: flex; align-items: center; gap: 6px; }
+    .tide-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 4px;
+    }
+    .tide-left { display: flex; align-items: center; flex: 1; gap: 8px; }
+    .tide-pill {
+      background: var(--accent);
+      color: #050507;
+      font-weight: 700;
+      padding: 0 7px;
+      font-size: 11.5px;
+    }
+    .tide-dir {
+      background: #2e3440;
+      color: #eceff4;
+      padding: 0 7px;
+      font-size: 11.5px;
+    }
+    .tide-time {
+      background: #1b1e28;
+      color: var(--text-dim);
+      padding: 0 6px;
+      font-size: 11px;
+    }
     .term-input {
       flex: 1;
       background: transparent;
       border: none;
       outline: none;
-      color: #eceff4;
+      color: #fff;
       font-family: inherit;
       font-size: inherit;
       user-select: text;
     }
 
-    /* ================= FILES & NOTES ================= */
-    .files-wrap {
-      flex: 1;
-      padding: 16px;
-      background: #181a22;
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-      grid-auto-rows: max-content;
-      gap: 12px;
-      overflow-y: auto;
+    .fastfetch-grid {
+      display: flex;
+      gap: 18px;
+      align-items: flex-start;
+      margin: 6px 0 10px;
+      flex-wrap: wrap;
     }
-    .file-card {
-      padding: 10px 6px;
-      border-radius: 10px;
+    .ff-logo { margin: 0; line-height: 1.15; font-size: 11.5px; }
+    .ff-info { font-size: 12px; line-height: 1.45; }
+    .ff-swatches { display: flex; margin-top: 6px; }
+    .ff-swatches span { width: 16px; height: 12px; display: inline-block; }
+
+    /* ================= WALLPAPER / WEB BG SWITCHER APP ================= */
+    .wp-app {
+      flex: 1;
+      background: rgba(10, 11, 16, 0.92);
+      padding: 14px;
+      overflow-y: auto;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      text-align: center;
+      gap: 14px;
+    }
+    .wp-add-box {
+      border: 1px solid rgba(255,255,255,0.2);
+      padding: 12px;
+      background: rgba(255,255,255,0.03);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .wp-form-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .wp-input, .wp-select {
+      background: #050507;
+      border: 1px solid rgba(255,255,255,0.24);
+      color: #fff;
+      padding: 7px 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      outline: none;
+      user-select: text;
+    }
+    .wp-input:focus { border-color: var(--accent); }
+    .wp-btn {
+      background: #fff;
+      color: #000;
+      border: none;
+      padding: 7px 14px;
+      font-family: var(--font-mono);
+      font-weight: 700;
       font-size: 12px;
       cursor: pointer;
     }
-    .file-card:hover { background: rgba(255,255,255,0.08); }
-    .file-card .f-ico { font-size: 30px; }
+    .wp-btn:hover { background: var(--accent); }
+    .wp-btn.sec {
+      background: transparent;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.28);
+    }
 
-    .notes-area {
-      flex: 1;
-      width: 100%;
-      background: #1b1d26;
-      color: #eef0f7;
+    .wp-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 10px;
+    }
+    .wp-card {
+      border: 2px solid rgba(255,255,255,0.16);
+      background: #06070a;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+    .wp-card:hover { border-color: rgba(255,255,255,0.6); }
+    .wp-card.active { border-color: var(--border-active); }
+    .wp-thumb {
+      height: 90px;
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      background-size: cover;
+      background-position: center;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    .wp-meta {
+      padding: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+    }
+    .wp-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+    .wp-del {
+      background: transparent;
       border: none;
-      outline: none;
-      padding: 14px;
-      font-family: inherit;
-      font-size: 14px;
-      line-height: 1.6;
-      resize: none;
-      user-select: text;
+      color: #f7768e;
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    /* ================= BANGER BROWSER ================= */
+    .browser-shell {
+      display: flex; flex-direction: column;
+      height: 100%; background: #ffffff; color: #202124;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .browser-tabs {
+      background: #dee1e6; display: flex; align-items: flex-end;
+      padding: 5px 8px 0; gap: 4px; overflow-x: auto; flex-shrink: 0;
+    }
+    .b-tab {
+      max-width: 180px; min-width: 105px; height: 28px;
+      background: rgba(255,255,255,0.5); padding: 0 8px;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      font-size: 12px; color: #3c4043; cursor: pointer;
+    }
+    .b-tab.active { background: #fff; color: #202124; font-weight: 600; }
+    .b-tab-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .b-tab-close { border: none; background: transparent; cursor: pointer; font-size: 11px; color: #5f6368; }
+    .b-new-tab { border: none; background: transparent; cursor: pointer; font-size: 16px; padding: 2px 7px; color: #3c4043; }
+
+    .browser-nav {
+      background: #fff; border-bottom: 1px solid #e0e2e6;
+      padding: 5px 8px; display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+    }
+    .nav-btn {
+      width: 28px; height: 28px; border: 1px solid #e0e2e6;
+      background: #f8f9fa; cursor: pointer; font-size: 13px; color: #3c4043;
+    }
+    .nav-btn:hover { background: #e8eaed; }
+    .url-bar {
+      flex: 1; height: 30px; border: 1px solid #dfe1e5; background: #f1f3f4;
+      padding: 0 12px; font-size: 13px; color: #202124; outline: none; user-select: text;
+    }
+    .url-bar:focus { background: #fff; border-color: #1a73e8; }
+    .set-bg-btn {
+      background: #11131a; color: #fff; border: none; padding: 6px 10px;
+      font-size: 11px; cursor: pointer; font-family: var(--font-mono); white-space: nowrap;
+    }
+    .set-bg-btn:hover { background: #3584e4; }
+
+    .browser-viewport { flex: 1; overflow-y: auto; position: relative; background: #fff; }
+    .browser-viewport iframe { width: 100%; height: 100%; border: none; display: block; }
+
+    .banger-home {
+      min-height: 100%; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; padding: 24px 18px 50px;
+    }
+    .banger-logo { font-size: 62px; font-weight: 700; letter-spacing: -2px; margin-bottom: 20px; }
+    .banger-logo span:nth-child(1), .banger-logo-sm span:nth-child(1) { color: #4285F4; }
+    .banger-logo span:nth-child(2), .banger-logo-sm span:nth-child(2) { color: #EA4335; }
+    .banger-logo span:nth-child(3), .banger-logo-sm span:nth-child(3) { color: #FBBC05; }
+    .banger-logo span:nth-child(4), .banger-logo-sm span:nth-child(4) { color: #4285F4; }
+    .banger-logo span:nth-child(5), .banger-logo-sm span:nth-child(5) { color: #34A853; }
+    .banger-logo span:nth-child(6), .banger-logo-sm span:nth-child(6) { color: #EA4335; }
+
+    .banger-search-box {
+      width: 100%; max-width: 520px; height: 42px;
+      border: 1px solid #dfe1e5; border-radius: 999px;
+      display: flex; align-items: center; padding: 0 16px; gap: 10px; background: #fff;
+    }
+    .banger-search-box input { flex: 1; border: none; outline: none; font-size: 15px; user-select: text; }
+    .banger-btns { margin-top: 18px; display: flex; gap: 10px; }
+    .banger-btn {
+      background: #f8f9fa; border: 1px solid #dadce0; color: #3c4043;
+      font-size: 13px; padding: 8px 16px; cursor: pointer;
+    }
+    .banger-serp-header { padding: 12px 18px; border-bottom: 1px solid #ebebeb; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+    .banger-logo-sm { font-size: 24px; font-weight: 700; cursor: pointer; }
+    .banger-serp-body { max-width: 680px; padding: 16px 20px 36px; }
+    .google-bridge-card {
+      background: #f8f9fa; border: 1px solid #dadce0; padding: 12px 14px;
+      margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .google-open-btn { background: #1a73e8; color: #fff; padding: 7px 14px; font-size: 12.5px; text-decoration: none; font-weight: 600; }
+    .serp-item { margin-bottom: 18px; }
+    .serp-cite { font-size: 12px; color: #202124; }
+    .serp-title { font-size: 18px; color: #1a0dab; text-decoration: none; cursor: pointer; }
+    .serp-title:hover { text-decoration: underline; }
+    .serp-snippet { font-size: 13.5px; color: #4d5156; line-height: 1.45; }
+
+    /* ================= FILES & NOTES ================= */
+    .files-wrap {
+      flex: 1; padding: 14px; background: rgba(9, 10, 14, 0.85);
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+      grid-auto-rows: max-content; gap: 10px; overflow-y: auto;
+    }
+    .file-card {
+      border: 1px solid rgba(255,255,255,0.12);
+      padding: 10px 6px; display: flex; flex-direction: column;
+      align-items: center; gap: 6px; text-align: center; font-size: 11.5px; cursor: pointer;
+    }
+    .file-card:hover { border-color: #fff; background: rgba(255,255,255,0.06); }
+    .notes-area {
+      flex: 1; width: 100%; background: rgba(8, 9, 13, 0.85); color: #eceff4;
+      border: none; outline: none; padding: 14px; font-family: var(--font-mono);
+      font-size: 13px; line-height: 1.55; resize: none; user-select: text;
     }
   </style>
 </head>
-<body>
-  <div id="desktop">
-    <!-- Top GNOME-style Panel -->
-    <div id="top-panel">
-      <div class="panel-btn" id="activities-btn">🐧 Activities</div>
-      <div class="panel-btn" id="clock">--:--</div>
-      <div class="panel-btn" id="sys-btn">📶 🔊 🔋 ▾</div>
+<body data-theme="saturn">
+  <!-- Dynamic Wallpaper Layer -->
+  <div id="bg-layer">
+    <canvas id="bg-canvas"></canvas>
+    <img id="bg-img" alt="Cobalt OS Wallpaper" />
+    <iframe id="bg-iframe" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+  </div>
+
+  <!-- Quickshell Top Bar -->
+  <div id="topbar">
+    <div class="bar-group">
+      <button class="bar-btn brand" id="cobalt-btn" title="System Dashboard">/cobalt</button>
+      <div class="bar-group" id="ws-bar">
+        <button class="ws-btn active" data-ws="1">1</button>
+        <button class="ws-btn" data-ws="2">2</button>
+        <button class="ws-btn" data-ws="3">3</button>
+        <button class="ws-btn" data-ws="4">4</button>
+        <button class="ws-btn" data-ws="5">5</button>
+      </div>
+      <div class="bar-sep"></div>
+      <button class="bar-btn" id="layout-btn" title="Toggle Tiled / Float (Alt+V)">Tiled</button>
+      <div class="bar-sep"></div>
+      <button class="bar-btn" id="rofi-trigger" title="App Launcher (Alt+Space)">[Apps]</button>
+      <button class="bar-btn" data-launch="kitty">[Kitty]</button>
+      <button class="bar-btn" data-launch="browser">[Banger]</button>
+      <button class="bar-btn" data-launch="wallpapers">[BG Switcher]</button>
     </div>
-
-    <!-- System Settings Popover -->
-    <div id="sys-menu">
-      <h4>BangerOS Wallpaper</h4>
-      <div class="wp-grid">
-        <div class="wp-swatch" style="background: linear-gradient(135deg, #3b2d7a, #0f6b75)" data-wp="0"></div>
-        <div class="wp-swatch" style="background: linear-gradient(135deg, #e95420, #77216f)" data-wp="1"></div>
-        <div class="wp-swatch" style="background: linear-gradient(135deg, #134e5e, #71b280)" data-wp="2"></div>
-      </div>
+    <div class="bar-group">
+      <button class="bar-btn" id="interact-bg-btn" title="Allow clicking inside live Web URL background" style="display:none;color:var(--accent);">[Interact BG: OFF]</button>
+      <button class="bar-btn" id="vol-btn">VOL:100%</button>
+      <div class="bar-sep"></div>
+      <span class="bar-btn" id="clock" style="cursor:default;">--:--</span>
     </div>
+  </div>
 
-    <!-- Desktop Icons -->
-    <div id="desktop-icons">
-      <div class="d-icon" data-app="browser">
-        <div class="glyph" style="background: linear-gradient(135deg, #4285F4, #34A853)">🌐</div>
-        <span>Banger</span>
-      </div>
-      <div class="d-icon" data-app="terminal">
-        <div class="glyph" style="background: linear-gradient(135deg, #2e3440, #4c566a)">>_</div>
-        <span>Terminal</span>
-      </div>
-      <div class="d-icon" data-app="files">
-        <div class="glyph" style="background: linear-gradient(135deg, #e5a50a, #f5c211)">📁</div>
-        <span>Files</span>
-      </div>
-      <div class="d-icon" data-app="notes">
-        <div class="glyph" style="background: linear-gradient(135deg, #613583, #9141ac)">📝</div>
-        <span>Notes</span>
-      </div>
+  <!-- /cobalt Dashboard Popup -->
+  <div id="dashboard-pop">
+    <div class="dash-head">
+      <span class="handle">/cobalt</span>
+      <span style="font-size:11px;color:var(--text-dim);">Cobalt OS · Hyprland</span>
     </div>
-
-    <!-- Windows Container -->
-    <div id="windows-layer"></div>
-
-    <!-- Activities App Drawer -->
-    <div id="app-drawer">
-      <div style="font-size: 20px; font-weight: 600; opacity: 0.9;">BangerOS Applications</div>
-      <div class="drawer-grid">
-        <div class="drawer-card" data-app="browser">
-          <div class="glyph" style="background: linear-gradient(135deg, #4285F4, #34A853)">🌐</div>
-          <span>Banger Browser</span>
-        </div>
-        <div class="drawer-card" data-app="terminal">
-          <div class="glyph" style="background: linear-gradient(135deg, #2e3440, #4c566a)">>_</div>
-          <span>Terminal</span>
-        </div>
-        <div class="drawer-card" data-app="files">
-          <div class="glyph" style="background: linear-gradient(135deg, #e5a50a, #f5c211)">📁</div>
-          <span>Files</span>
-        </div>
-        <div class="drawer-card" data-app="notes">
-          <div class="glyph" style="background: linear-gradient(135deg, #613583, #9141ac)">📝</div>
-          <span>Notes</span>
-        </div>
-      </div>
+    <div class="dash-grid">
+      <div class="dash-card"><div class="dash-lbl">cpu</div><div class="dash-val" id="d-cpu">12%</div></div>
+      <div class="dash-card"><div class="dash-lbl">memory</div><div class="dash-val" id="d-mem">3.1G / 16G</div></div>
+      <div class="dash-card"><div class="dash-lbl">fps</div><div class="dash-val" id="d-fps">60</div></div>
+      <div class="dash-card"><div class="dash-lbl">uptime</div><div class="dash-val" id="d-up">00m 00s</div></div>
     </div>
+    <div class="dash-foot">
+      <span id="d-wp-name">BG: Saturn Pixel</span>
+      <span>Alt+Space: Rofi</span>
+    </div>
+  </div>
 
-    <!-- Floating Linux Dock -->
-    <div id="dock">
-      <div class="dock-item" data-app="browser" title="Banger Browser" style="background: linear-gradient(135deg, #4285F4, #34A853)">🌐</div>
-      <div class="dock-item" data-app="terminal" title="Terminal" style="background: linear-gradient(135deg, #2e3440, #4c566a)">>_</div>
-      <div class="dock-item" data-app="files" title="Files" style="background: linear-gradient(135deg, #e5a50a, #f5c211)">📁</div>
-      <div class="dock-item" data-app="notes" title="Notes" style="background: linear-gradient(135deg, #613583, #9141ac)">📝</div>
-      <div class="dock-sep"></div>
-      <div class="dock-item" id="dock-apps-btn" title="Show Applications" style="background: rgba(255,255,255,0.12)">⋮⋮⋮</div>
+  <!-- Tiled / Floating Windows Layer -->
+  <div id="windows-layer"></div>
+
+  <!-- Split Rofi Launcher -->
+  <div id="rofi-overlay">
+    <div id="rofi-box">
+      <div class="rofi-art">
+        <pre>
+          .o888UU[[[/;:-.  .o@P^    
+         oN88888UU[[[/;::-.        dP^
+        dNMMNN888UU[[[/;:--.   .o@P^  
+       ,MMMMMMN888UU[[/;::-. o@^      
+       NNMMMNN888UU[[[/~.o@P^         
+       888888888UU[[[/o@^-..          
+      oI8888UU[[[/o@P^:--..           
+   .@^  YUU[[[/o@^;::---..            
+ oMP     ^/o@P^;:::---..              
+.dMMM    .o@^ ^;::---...              
+dMMMMMMM@^`       `^^^^              
+YMMMUP^                               
+ ^^                                   </pre>
+        <div class="art-sub">COBALT OS · ROFI</div>
+      </div>
+      <div class="rofi-right">
+        <input id="rofi-input" type="text" placeholder="Search apps or type a wallpaper URL..." autocomplete="off" />
+        <div id="rofi-list"></div>
+      </div>
     </div>
   </div>
 
   <script>
-    // ================= UTILITIES =================
-    const esc = (str) => String(str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+    const esc = (s) => String(s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-    // Clock
-    function updateClock() {
-      const now = new Date();
-      const opts = { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false };
-      document.getElementById("clock").textContent = now.toLocaleDateString("en-US", opts).replace(",", "");
-    }
-    updateClock();
-    setInterval(updateClock, 10000);
+    // ================= CLOCK & LIVE DASHBOARD =================
+    const startTime = Date.now();
+    let fpsCounter = 60, frames = 0, lastFpsTime = performance.now();
 
-    // Wallpapers
-    const wallpapers = [
-      "radial-gradient(circle at 20% 25%, #3b2d7a 0%, transparent 45%), radial-gradient(circle at 80% 70%, #0f6b75 0%, transparent 50%), linear-gradient(135deg, #0d101c 0%, #1a1530 50%, #0b1b26 100%)",
-      "radial-gradient(circle at 30% 30%, #e95420 0%, transparent 55%), radial-gradient(circle at 80% 80%, #77216f 0%, transparent 60%), linear-gradient(135deg, #2c001e 0%, #5e2750 100%)",
-      "radial-gradient(circle at 75% 25%, #71b280 0%, transparent 50%), linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%)"
-    ];
-    document.querySelectorAll(".wp-swatch").forEach(el => {
-      el.addEventListener("click", () => {
-        document.documentElement.style.setProperty("--wallpaper", wallpapers[el.dataset.wp]);
-        document.getElementById("sys-menu").classList.remove("open");
-      });
-    });
-
-    // Menus & Drawer
-    const sysBtn = document.getElementById("sys-btn");
-    const sysMenu = document.getElementById("sys-menu");
-    sysBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      sysMenu.classList.toggle("open");
-    });
-
-    const drawer = document.getElementById("app-drawer");
-    const toggleDrawer = () => drawer.classList.toggle("open");
-    document.getElementById("activities-btn").addEventListener("click", toggleDrawer);
-    document.getElementById("dock-apps-btn").addEventListener("click", toggleDrawer);
-    drawer.addEventListener("click", (e) => {
-      if (e.target === drawer) drawer.classList.remove("open");
-    });
-
-    document.addEventListener("click", (e) => {
-      if (!sysMenu.contains(e.target) && e.target !== sysBtn) sysMenu.classList.remove("open");
-      if (!e.target.closest(".d-icon")) {
-        document.querySelectorAll(".d-icon").forEach(i => i.classList.remove("selected"));
+    function trackFps(now) {
+      frames++;
+      if (now - lastFpsTime >= 1000) {
+        fpsCounter = frames;
+        frames = 0;
+        lastFpsTime = now;
       }
+      requestAnimationFrame(trackFps);
+    }
+    requestAnimationFrame(trackFps);
+
+    function updateStats() {
+      const now = new Date();
+      const s = now.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "2-digit" })
+        + " - " + now.toTimeString().slice(0, 5);
+      document.getElementById("clock").textContent = s;
+
+      const sec = Math.floor((Date.now() - startTime) / 1000);
+      const mins = Math.floor(sec / 60);
+      const rem = sec % 60;
+      document.getElementById("d-up").textContent = `${String(mins).padStart(2, "0")}m ${String(rem).padStart(2, "0")}s`;
+      document.getElementById("d-cpu").textContent = (4 + (openWindows.size * 5) + Math.floor(Math.random() * 6)) + "%";
+      document.getElementById("d-mem").textContent = (2.1 + openWindows.size * 0.35).toFixed(1) + "G / 16G";
+      document.getElementById("d-fps").textContent = fpsCounter;
+    }
+    updateStats();
+    setInterval(updateStats, 1000);
+
+    // Dashboard & Vol
+    const dashPop = document.getElementById("dashboard-pop");
+    document.getElementById("cobalt-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      dashPop.classList.toggle("open");
+    });
+    document.addEventListener("click", (e) => {
+      if (!dashPop.contains(e.target) && e.target.id !== "cobalt-btn") dashPop.classList.remove("open");
     });
 
-    // ================= WINDOW MANAGER =================
+    const volLevels = ["VOL:100%", "VOL:50%", "VOL:MUTE"];
+    let volIdx = 0;
+    document.getElementById("vol-btn").addEventListener("click", (e) => {
+      volIdx = (volIdx + 1) % volLevels.length;
+      e.target.textContent = volLevels[volIdx];
+    });
+
+    // ================= BACKGROUND / WEB URL ENGINE =================
+    const bgLayer = document.getElementById("bg-layer");
+    const bgCanvas = document.getElementById("bg-canvas");
+    const bgImg = document.getElementById("bg-img");
+    const bgIframe = document.getElementById("bg-iframe");
+    const interactBgBtn = document.getElementById("interact-bg-btn");
+
+    const BUILTIN_WPS = [
+      { id: "saturn", name: "Saturn Pixel", type: "builtin", theme: "saturn", preview: "🪐" },
+      { id: "dunes", name: "Moonlit Dunes", type: "builtin", theme: "dunes", preview: "🏜️" },
+      { id: "tokyonight", name: "TokyoNight City", type: "builtin", theme: "tokyonight", preview: "🌃" },
+      { id: "matrix", name: "Cobalt Matrix", type: "builtin", theme: "matrix", preview: "💠" }
+    ];
+
+    function loadCustomWps() {
+      try { return JSON.parse(localStorage.getItem("cobaltos_custom_wps") || "[]"); }
+      catch { return []; }
+    }
+    function saveCustomWps(list) {
+      localStorage.setItem("cobaltos_custom_wps", JSON.stringify(list));
+    }
+
+    let activeWpId = localStorage.getItem("cobaltos_active_wp") || "saturn";
+    let animFrameId = null;
+
+    function stopCanvasAnim() {
+      if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null; }
+    }
+
+    // Procedural Pixel Saturn (Bayer 4x4 Dithered!)
+    function drawSaturnCanvas() {
+      const ctx = bgCanvas.getContext("2d");
+      const W = 480, H = 270;
+      bgCanvas.width = W; bgCanvas.height = H;
+      ctx.fillStyle = "#040406";
+      ctx.fillRect(0, 0, W, H);
+
+      // Crisp deterministic stars
+      let seed = 42;
+      const rand = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+      for (let i = 0; i < 220; i++) {
+        const x = Math.floor(rand() * W);
+        const y = Math.floor(rand() * H);
+        const b = Math.floor(90 + rand() * 165);
+        ctx.fillStyle = `rgb(${b},${b},${b + 8})`;
+        ctx.fillRect(x, y, rand() > 0.9 ? 2 : 1, 1);
+      }
+
+      const bayer = [
+        [0, 8, 2, 10], [12, 4, 14, 6],
+        [3, 11, 1, 9], [15, 7, 13, 5]
+      ];
+      const palette = ["#07070a", "#2b2b33", "#646470", "#ababb8", "#f0f0f7"];
+
+      const cx = W * 0.52, cy = H * 0.48, R = 48;
+      const tilt = -0.38, sinT = Math.sin(tilt), cosT = Math.cos(tilt), ringFlat = 0.28;
+      const lx = -0.58, ly = -0.45, lz = 0.67;
+
+      const img = ctx.getImageData(0, 0, W, H);
+      const d = img.data;
+
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const px = x - cx, py = y - cy;
+          const rx = px * cosT - py * sinT;
+          const ry = px * sinT + py * cosT;
+
+          const zRing = ry / ringFlat;
+          const rr = Math.sqrt(rx * rx + zRing * zRing);
+          const inRing = rr >= R * 1.28 && rr <= R * 2.15 && !(rr > R * 1.76 && rr < R * 1.86);
+
+          const dist2 = px * px + py * py;
+          const inSphere = dist2 <= R * R;
+
+          let lum = -1;
+          if (inRing && (zRing > 0 || !inSphere)) {
+            const band = Math.sin(rr * 0.7) * 0.15 + 0.68;
+            lum = band * (0.7 + 0.3 * (-rx / (R * 2.1)));
+          } else if (inSphere) {
+            const pz = Math.sqrt(R * R - dist2);
+            const dot = (px * lx + py * ly + pz * lz) / R;
+            const stripe = Math.sin(ry * 0.22) * 0.06;
+            lum = Math.max(0.06, Math.min(1, dot * 0.92 + 0.12 + stripe));
+          }
+
+          if (lum >= 0) {
+            const threshold = (bayer[y & 3][x & 3] + 0.5) / 16;
+            const scaled = lum * (palette.length - 1);
+            const idx = Math.min(palette.length - 1, Math.max(0, Math.floor(scaled + (scaled % 1 > threshold ? 1 : 0))));
+            const hex = palette[idx];
+            const off = (y * W + x) * 4;
+            d[off] = parseInt(hex.slice(1, 3), 16);
+            d[off + 1] = parseInt(hex.slice(3, 5), 16);
+            d[off + 2] = parseInt(hex.slice(5, 7), 16);
+            d[off + 3] = 255;
+          }
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+
+      // Telemetry text
+      ctx.fillStyle = "rgba(216, 222, 233, 0.75)";
+      ctx.font = "6px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("COBALTSAT · SOL VII · 19.13 AU FROM SOL", cx, H - 22);
+      ctx.fillText("R 25559 KM · DENSITY 1.27 G/CM3 · 13 KNOWN RINGS", cx, H - 13);
+    }
+
+    function drawDunesCanvas() {
+      const ctx = bgCanvas.getContext("2d");
+      const W = 960, H = 540;
+      bgCanvas.width = W; bgCanvas.height = H;
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, "#0b1021"); g.addColorStop(0.6, "#18233f"); g.addColorStop(1, "#0d1323");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+      // Moon
+      ctx.beginPath();
+      ctx.arc(W * 0.76, H * 0.25, 44, 0, Math.PI * 2);
+      ctx.fillStyle = "#c8d6f5"; ctx.fill();
+
+      // Layered Dunes
+      const layers = [
+        { y: 0.62, amp: 28, col: "#141d35" },
+        { y: 0.73, amp: 36, col: "#10172b" },
+        { y: 0.84, amp: 26, col: "#090d1a" }
+      ];
+      layers.forEach((l, idx) => {
+        ctx.beginPath();
+        ctx.moveTo(0, H);
+        for (let x = 0; x <= W; x += 12) {
+          const y = H * l.y + Math.sin(x * 0.005 + idx * 1.9) * l.amp + Math.cos(x * 0.011) * 10;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(W, H);
+        ctx.closePath();
+        ctx.fillStyle = l.col;
+        ctx.fill();
+      });
+    }
+
+    function drawTokyoNightCanvas() {
+      const ctx = bgCanvas.getContext("2d");
+      const W = 960, H = 540;
+      bgCanvas.width = W; bgCanvas.height = H;
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, "#0f101a"); g.addColorStop(0.55, "#1a1b2e"); g.addColorStop(1, "#12101f");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+      // Neon grid glow on horizon
+      ctx.strokeStyle = "rgba(187, 154, 247, 0.14)";
+      for (let x = 0; x < W; x += 32) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+      }
+      // City silhouette
+      let x = 0, seed = 9;
+      while (x < W) {
+        seed = (seed * 73 + 19) % 101;
+        const bw = 34 + (seed % 46);
+        const bh = 110 + ((seed * 13) % 210);
+        ctx.fillStyle = "#0a0b12";
+        ctx.fillRect(x, H - bh, bw - 3, bh);
+        // Neon windows
+        for (let wy = H - bh + 12; wy < H - 14; wy += 16) {
+          for (let wx = x + 6; wx < x + bw - 10; wx += 10) {
+            if ((wx + wy + seed) % 5 === 0) {
+              ctx.fillStyle = (wx % 2 === 0) ? "rgba(125, 207, 255, 0.7)" : "rgba(247, 118, 142, 0.65)";
+              ctx.fillRect(wx, wy, 4, 6);
+            }
+          }
+        }
+        x += bw;
+      }
+    }
+
+    function startMatrixCanvas() {
+      const ctx = bgCanvas.getContext("2d");
+      const resize = () => { bgCanvas.width = window.innerWidth; bgCanvas.height = window.innerHeight; };
+      resize();
+      const cols = Math.floor(bgCanvas.width / 16);
+      const drops = Array(cols).fill(1);
+      const chars = "01COBALT0XB1RUアイウエオカキクケコ";
+      let last = 0;
+
+      function tick(now) {
+        if (now - last > 50) {
+          last = now;
+          ctx.fillStyle = "rgba(4, 5, 10, 0.08)";
+          ctx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
+          ctx.font = "14px monospace";
+          for (let i = 0; i < drops.length; i++) {
+            const ch = chars[Math.floor(Math.random() * chars.length)];
+            ctx.fillStyle = Math.random() > 0.92 ? "#ffffff" : "#38bdf8";
+            ctx.fillText(ch, i * 16, drops[i] * 16);
+            if (drops[i] * 16 > bgCanvas.height && Math.random() > 0.975) drops[i] = 0;
+            drops[i]++;
+          }
+        }
+        animFrameId = requestAnimationFrame(tick);
+      }
+      animFrameId = requestAnimationFrame(tick);
+    }
+
+    function extractYouTubeId(url) {
+      const m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/i);
+      return m ? m[1] : null;
+    }
+
+    function applyWallpaper(idOrObj) {
+      stopCanvasAnim();
+      bgCanvas.style.display = "none";
+      bgImg.style.display = "none";
+      bgIframe.style.display = "none";
+      bgIframe.src = "about:blank";
+      interactBgBtn.style.display = "none";
+      bgLayer.classList.remove("interactive-bg");
+      interactBgBtn.textContent = "[Interact BG: OFF]";
+
+      const all = [...BUILTIN_WPS, ...loadCustomWps()];
+      const wp = typeof idOrObj === "string" ? (all.find(w => w.id === idOrObj) || BUILTIN_WPS[0]) : idOrObj;
+      activeWpId = wp.id;
+      localStorage.setItem("cobaltos_active_wp", wp.id);
+      document.getElementById("d-wp-name").textContent = "BG: " + wp.name;
+
+      if (wp.type === "builtin") {
+        document.body.dataset.theme = wp.theme;
+        bgCanvas.style.display = "block";
+        bgCanvas.style.imageRendering = wp.id === "saturn" ? "pixelated" : "auto";
+        if (wp.id === "saturn") drawSaturnCanvas();
+        else if (wp.id === "dunes") drawDunesCanvas();
+        else if (wp.id === "tokyonight") drawTokyoNightCanvas();
+        else if (wp.id === "matrix") startMatrixCanvas();
+      } else {
+        document.body.dataset.theme = "saturn";
+        const ytId = extractYouTubeId(wp.url);
+        if (ytId) {
+          bgIframe.style.display = "block";
+          bgIframe.src = `https://www.youtube.com/embed/${ytId}?autoplay=1&mute=1&loop=1&playlist=${ytId}&controls=0&modestbranding=1`;
+          interactBgBtn.style.display = "inline-flex";
+        } else if (wp.kind === "webpage") {
+          bgIframe.style.display = "block";
+          bgIframe.src = wp.url;
+          interactBgBtn.style.display = "inline-flex";
+        } else if (wp.kind === "image") {
+          bgImg.style.display = "block";
+          bgImg.src = wp.url;
+        } else {
+          // Auto detect: try loading as image first; if not an image, fall back to iframe webpage
+          const probe = new Image();
+          probe.onload = () => {
+            if (activeWpId === wp.id) {
+              bgImg.style.display = "block";
+              bgImg.src = wp.url;
+            }
+          };
+          probe.onerror = () => {
+            if (activeWpId === wp.id) {
+              bgIframe.style.display = "block";
+              bgIframe.src = wp.url;
+              interactBgBtn.style.display = "inline-flex";
+            }
+          };
+          probe.src = wp.url;
+        }
+      }
+      refreshWallpaperWindows();
+    }
+
+    interactBgBtn.addEventListener("click", () => {
+      const on = bgLayer.classList.toggle("interactive-bg");
+      interactBgBtn.textContent = on ? "[Interact BG: ON]" : "[Interact BG: OFF]";
+    });
+
+    function addCustomWallpaper(rawUrl, customName = "", kind = "auto") {
+      let url = rawUrl.trim();
+      if (!url) return null;
+      if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+      let host = url;
+      try { host = new URL(url).hostname; } catch {}
+      const list = loadCustomWps();
+      const entry = {
+        id: "web_" + Date.now(),
+        name: customName.trim() || host,
+        url,
+        kind,
+        type: "web"
+      };
+      list.push(entry);
+      saveCustomWps(list);
+      applyWallpaper(entry);
+      return entry;
+    }
+
+    // ================= HYPRLAND WINDOW MANAGER & WORKSPACES =================
     const windowsLayer = document.getElementById("windows-layer");
+    let currentWs = 1;
+    let layoutMode = "tiled"; // "tiled" | "float"
     let zCounter = 100;
     let winIdCounter = 0;
-    const openWindows = new Map(); // id -> { app, el }
+    let focusedWinId = null;
+    const openWindows = new Map();
 
-    function updateDockIndicators() {
-      document.querySelectorAll(".dock-item[data-app]").forEach(item => {
-        const app = item.dataset.app;
-        const isRunning = Array.from(openWindows.values()).some(w => w.app === app);
-        item.classList.toggle("running", isRunning);
+    function updateWsBar() {
+      document.querySelectorAll(".ws-btn").forEach(btn => {
+        const ws = Number(btn.dataset.ws);
+        btn.classList.toggle("active", ws === currentWs);
+        const hasWins = Array.from(openWindows.values()).some(w => w.ws === ws);
+        btn.classList.toggle("has-wins", hasWins);
       });
     }
 
-    function focusWindow(winEl) {
-      winEl.style.zIndex = ++zCounter;
+    function switchWorkspace(ws) {
+      currentWs = ws;
+      for (const w of openWindows.values()) {
+        w.el.classList.toggle("hidden-ws", w.ws !== currentWs);
+      }
+      updateWsBar();
+      tileWindows();
+      // Focus top visible window
+      const visible = Array.from(openWindows.values()).filter(w => w.ws === currentWs);
+      if (visible.length) focusWindow(visible[visible.length - 1].id);
     }
 
-    function createWindow({ app, title, icon, width = 760, height = 500, x, y, buildContent }) {
+    document.querySelectorAll(".ws-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchWorkspace(Number(btn.dataset.ws)));
+    });
+
+    document.getElementById("layout-btn").addEventListener("click", () => {
+      layoutMode = layoutMode === "tiled" ? "float" : "tiled";
+      document.getElementById("layout-btn").textContent = layoutMode === "tiled" ? "Tiled" : "Float";
+      tileWindows();
+    });
+
+    function tileWindows() {
+      const layerW = windowsLayer.clientWidth;
+      const layerH = windowsLayer.clientHeight;
+      const gapOut = 10, gapIn = 6;
+
+      const list = Array.from(openWindows.values()).filter(
+        w => w.ws === currentWs && !w.floating && !w.el.classList.contains("maximized")
+      );
+      if (layoutMode === "float" || list.length === 0) return;
+
+      const n = list.length;
+      const usableW = layerW - gapOut * 2;
+      const usableH = layerH - gapOut * 2;
+
+      if (n === 1) {
+        setGeom(list[0].el, gapOut, gapOut, usableW, usableH);
+      } else if (n === 2) {
+        const halfW = (usableW - gapIn) / 2;
+        setGeom(list[0].el, gapOut, gapOut, halfW, usableH);
+        setGeom(list[1].el, gapOut + halfW + gapIn, gapOut, halfW, usableH);
+      } else {
+        // Dwindle split: first window takes left 50%, rest stack in right column (or grid if >3)
+        const leftW = (usableW - gapIn) / 2;
+        const rightW = leftW;
+        if (n === 3) {
+          const halfH = (usableH - gapIn) / 2;
+          setGeom(list[0].el, gapOut, gapOut, leftW, usableH);
+          setGeom(list[1].el, gapOut + leftW + gapIn, gapOut, rightW, halfH);
+          setGeom(list[2].el, gapOut + leftW + gapIn, gapOut + halfH + gapIn, rightW, halfH);
+        } else {
+          const cols = Math.ceil(Math.sqrt(n));
+          const rows = Math.ceil(n / cols);
+          const cw = (usableW - gapIn * (cols - 1)) / cols;
+          const ch = (usableH - gapIn * (rows - 1)) / rows;
+          list.forEach((w, idx) => {
+            const c = idx % cols;
+            const r = Math.floor(idx / cols);
+            setGeom(w.el, gapOut + c * (cw + gapIn), gapOut + r * (ch + gapIn), cw, ch);
+          });
+        }
+      }
+    }
+
+    function setGeom(el, x, y, w, h) {
+      el.style.left = Math.round(x) + "px";
+      el.style.top = Math.round(y) + "px";
+      el.style.width = Math.round(w) + "px";
+      el.style.height = Math.round(h) + "px";
+    }
+
+    window.addEventListener("resize", () => {
+      tileWindows();
+      if (activeWpId === "dunes") drawDunesCanvas();
+      else if (activeWpId === "tokyonight") drawTokyoNightCanvas();
+    });
+
+    function focusWindow(id) {
+      focusedWinId = id;
+      for (const w of openWindows.values()) {
+        w.el.classList.toggle("active", w.id === id);
+      }
+      const win = openWindows.get(id);
+      if (win) win.el.style.zIndex = ++zCounter;
+    }
+
+    function closeWindow(id) {
+      const w = openWindows.get(id);
+      if (!w) return;
+      if (w.onClose) w.onClose();
+      w.el.remove();
+      openWindows.delete(id);
+      updateWsBar();
+      tileWindows();
+    }
+
+    function createWindow({ app, title, buildContent }) {
       const id = ++winIdCounter;
       const win = document.createElement("div");
       win.className = "window";
 
-      const maxW = window.innerWidth - 40;
-      const maxH = window.innerHeight - 95;
-      const w = Math.min(width, maxW);
-      const h = Math.min(height, maxH);
-      const left = x ?? Math.max(20, (window.innerWidth - w) / 2 + ((id % 5) * 22 - 40));
-      const top = y ?? Math.max(14, (window.innerHeight - 32 - h) / 2 + ((id % 5) * 18 - 30));
-
-      win.style.width = w + "px";
-      win.style.height = h + "px";
-      win.style.left = left + "px";
-      win.style.top = top + "px";
-      win.style.zIndex = ++zCounter;
+      const w = Math.min(720, window.innerWidth - 40);
+      const h = Math.min(460, window.innerHeight - 70);
+      setGeom(win, 40 + (id % 5) * 28, 30 + (id % 5) * 24, w, h);
 
       win.innerHTML = `
         <div class="win-titlebar">
-          <div class="win-title"><span>${icon}</span><span class="win-title-text">${esc(title)}</span></div>
+          <div class="win-title">
+            <span class="win-badge">${esc(app)}</span>
+            <span class="win-title-text">${esc(title)}</span>
+          </div>
           <div class="win-controls">
-            <button class="win-ctrl ctrl-min" title="Minimize">—</button>
-            <button class="win-ctrl ctrl-max" title="Maximize">□</button>
-            <button class="win-ctrl ctrl-close" title="Close">✕</button>
+            <button class="win-ctrl float-btn" title="Toggle Floating (Alt+V)">⊡</button>
+            <button class="win-ctrl max-btn" title="Fullscreen">□</button>
+            <button class="win-ctrl close" title="Close (Alt+Q)">✕</button>
           </div>
         </div>
         <div class="win-body"></div>
         <div class="win-resize"></div>
       `;
 
+      const record = { id, app, ws: currentWs, el: win, floating: false, onClose: null };
+      openWindows.set(id, record);
+
       const titlebar = win.querySelector(".win-titlebar");
       const body = win.querySelector(".win-body");
       const resizeHandle = win.querySelector(".win-resize");
 
-      win.addEventListener("mousedown", () => focusWindow(win));
+      win.addEventListener("mousedown", () => focusWindow(id));
 
-      // Controls
-      win.querySelector(".ctrl-min").addEventListener("click", (e) => {
+      win.querySelector(".float-btn").addEventListener("click", (e) => {
         e.stopPropagation();
-        win.classList.add("minimized");
+        record.floating = !record.floating;
+        e.target.style.color = record.floating ? "var(--accent)" : "";
+        tileWindows();
       });
-      win.querySelector(".ctrl-max").addEventListener("click", (e) => {
+
+      win.querySelector(".max-btn").addEventListener("click", (e) => {
         e.stopPropagation();
         win.classList.toggle("maximized");
-      });
-      titlebar.addEventListener("dblclick", () => win.classList.toggle("maximized"));
-      win.querySelector(".ctrl-close").addEventListener("click", (e) => {
-        e.stopPropagation();
-        win.remove();
-        openWindows.delete(id);
-        updateDockIndicators();
+        tileWindows();
       });
 
-      // Dragging
+      win.querySelector(".close").addEventListener("click", (e) => {
+        e.stopPropagation();
+        closeWindow(id);
+      });
+
+      // Drag (auto-floats window if dragged in tiled mode)
       let dragState = null;
       titlebar.addEventListener("mousedown", (e) => {
         if (e.target.closest(".win-controls") || win.classList.contains("maximized")) return;
+        record.floating = true;
+        win.querySelector(".float-btn").style.color = "var(--accent)";
+        win.classList.add("no-anim");
         dragState = {
-          startX: e.clientX,
-          startY: e.clientY,
-          origLeft: parseInt(win.style.left, 10),
-          origTop: parseInt(win.style.top, 10)
+          sx: e.clientX, sy: e.clientY,
+          ox: parseInt(win.style.left, 10), oy: parseInt(win.style.top, 10)
         };
         document.body.classList.add("interacting");
       });
 
-      // Resizing
       let resizeState = null;
       resizeHandle.addEventListener("mousedown", (e) => {
         if (win.classList.contains("maximized")) return;
         e.stopPropagation();
-        resizeState = {
-          startX: e.clientX,
-          startY: e.clientY,
-          origW: win.offsetWidth,
-          origH: win.offsetHeight
-        };
+        record.floating = true;
+        win.querySelector(".float-btn").style.color = "var(--accent)";
+        win.classList.add("no-anim");
+        resizeState = { sx: e.clientX, sy: e.clientY, ow: win.offsetWidth, oh: win.offsetHeight };
         document.body.classList.add("interacting");
       });
 
-      const onMouseMove = (e) => {
+      const onMove = (e) => {
         if (dragState) {
-          win.style.left = Math.max(-win.offsetWidth + 80, dragState.origLeft + (e.clientX - dragState.startX)) + "px";
-          win.style.top = Math.max(0, dragState.origTop + (e.clientY - dragState.startY)) + "px";
+          win.style.left = (dragState.ox + e.clientX - dragState.sx) + "px";
+          win.style.top = Math.max(0, dragState.oy + e.clientY - dragState.sy) + "px";
         } else if (resizeState) {
-          win.style.width = Math.max(320, resizeState.origW + (e.clientX - resizeState.startX)) + "px";
-          win.style.height = Math.max(220, resizeState.origH + (e.clientY - resizeState.startY)) + "px";
+          win.style.width = Math.max(280, resizeState.ow + e.clientX - resizeState.sx) + "px";
+          win.style.height = Math.max(180, resizeState.oh + e.clientY - resizeState.sy) + "px";
         }
       };
-
-      const onMouseUp = () => {
+      const onUp = () => {
         if (dragState || resizeState) {
-          dragState = null;
-          resizeState = null;
+          dragState = null; resizeState = null;
+          win.classList.remove("no-anim");
           document.body.classList.remove("interacting");
         }
       };
-
-      window.addEventListener("mousemove", onMouseMove);
-      window.addEventListener("mouseup", onMouseUp);
+      window.addEventListener("mousemove", onMove);
+      window.addEventListener("mouseup", onUp);
 
       windowsLayer.appendChild(win);
-      openWindows.set(id, { app, el: win });
-      updateDockIndicators();
+      focusWindow(id);
+      updateWsBar();
+      tileWindows();
 
-      buildContent(body, win);
-      return { id, win };
+      buildContent(body, win, record);
+      return record;
     }
 
-    // ================= BANGER BROWSER & SEARCH =================
-    function openBrowser(initialQuery = null) {
+    // ================= KITTY TERMINAL (fastfetch + cava + cmatrix + btop) =================
+    function openKitty(autoCmd = null) {
       createWindow({
-        app: "browser",
-        title: "Banger Browser",
-        icon: "🌐",
-        width: 880,
-        height: 560,
-        buildContent: (body, win) => {
-          body.innerHTML = `
-            <div class="browser-shell">
-              <div class="browser-tabs">
-                <button class="b-new-tab" title="New Tab">+</button>
-              </div>
-              <div class="browser-nav">
-                <button class="nav-btn" data-act="back" title="Back">←</button>
-                <button class="nav-btn" data-act="home" title="Banger Home">🏠</button>
-                <input class="url-bar" type="text" placeholder="Search with Banger or enter URL (e.g. https://en.m.wikipedia.org)..." />
-                <button class="nav-btn" data-act="go" title="Go">↵</button>
-              </div>
-              <div class="browser-viewport"></div>
-            </div>
-          `;
-
-          const tabsBar = body.querySelector(".browser-tabs");
-          const newTabBtn = body.querySelector(".b-new-tab");
-          const urlBar = body.querySelector(".url-bar");
-          const viewport = body.querySelector(".browser-viewport");
-          const titleEl = win.querySelector(".win-title-text");
-
-          let tabs = [];
-          let activeTabId = null;
-          let tabCounter = 0;
-
-          function renderTabs() {
-            tabsBar.querySelectorAll(".b-tab").forEach(t => t.remove());
-            tabs.forEach(tab => {
-              const el = document.createElement("div");
-              el.className = "b-tab" + (tab.id === activeTabId ? " active" : "");
-              el.innerHTML = `<span class="b-tab-title">${esc(tab.title)}</span><button class="b-tab-close">✕</button>`;
-              el.addEventListener("click", (e) => {
-                if (e.target.classList.contains("b-tab-close")) {
-                  closeTab(tab.id);
-                } else {
-                  switchTab(tab.id);
-                }
-              });
-              tabsBar.insertBefore(el, newTabBtn);
-            });
-          }
-
-          function addTab(mode = "home", value = "") {
-            const id = ++tabCounter;
-            const tab = { id, title: "Banger", mode, value, history: [] };
-            tabs.push(tab);
-            switchTab(id);
-            if (mode === "search" && value) runBangerSearch(tab, value);
-            if (mode === "url" && value) loadUrlInTab(tab, value);
-            return tab;
-          }
-
-          function closeTab(id) {
-            if (tabs.length === 1) {
-              // Reset last tab to Banger home
-              tabs[0].mode = "home";
-              tabs[0].value = "";
-              tabs[0].title = "Banger";
-              switchTab(tabs[0].id);
-              return;
-            }
-            const idx = tabs.findIndex(t => t.id === id);
-            tabs.splice(idx, 1);
-            if (activeTabId === id) {
-              switchTab(tabs[Math.max(0, idx - 1)].id);
-            } else {
-              renderTabs();
-            }
-          }
-
-          function switchTab(id) {
-            activeTabId = id;
-            const tab = tabs.find(t => t.id === id);
-            if (!tab) return;
-            titleEl.textContent = `${tab.title} — Banger Browser`;
-            urlBar.value = tab.mode === "home" ? "banger://home"
-              : tab.mode === "search" ? `banger://search?q=${tab.value}`
-              : tab.value;
-            renderTabs();
-            renderViewport(tab);
-          }
-
-          function renderBangerLogo(cls = "banger-logo") {
-            return `<div class="${cls}"><span>B</span><span>a</span><span>n</span><span>g</span><span>e</span><span>r</span></div>`;
-          }
-
-          function renderViewport(tab) {
-            if (tab.mode === "home") {
-              viewport.innerHTML = `
-                <div class="banger-home">
-                  ${renderBangerLogo("banger-logo")}
-                  <form class="banger-search-box" id="banger-home-form">
-                    <span style="color:#9aa0a6">🔍</span>
-                    <input type="text" id="banger-home-input" placeholder="Search Banger or type a URL..." autofocus />
-                    <span title="Totally real voice search" style="cursor:pointer">🎙️</span>
-                  </form>
-                  <div class="banger-btns">
-                    <button class="banger-btn" id="btn-bsearch">Banger Search</button>
-                    <button class="banger-btn" id="btn-blucky">I'm Feeling Banger</button>
-                  </div>
-                  <div class="banger-shortcuts">
-                    <div class="banger-sc" data-url="https://en.m.wikipedia.org"><div class="banger-sc-icon">📚</div><span>Wikipedia</span></div>
-                    <div class="banger-sc" data-q="Linux operating system"><div class="banger-sc-icon">🐧</div><span>Linux</span></div>
-                    <div class="banger-sc" data-ext="https://www.google.com"><div class="banger-sc-icon">🔎</div><span>Google.com</span></div>
-                    <div class="banger-sc" data-url="https://example.org"><div class="banger-sc-icon">🌍</div><span>Example.org</span></div>
-                  </div>
-                </div>
-              `;
-              const inp = viewport.querySelector("#banger-home-input");
-              const submit = () => {
-                const q = inp.value.trim();
-                if (!q) return;
-                navigateInput(tab, q);
-              };
-              viewport.querySelector("#banger-home-form").addEventListener("submit", (e) => { e.preventDefault(); submit(); });
-              viewport.querySelector("#btn-bsearch").addEventListener("click", submit);
-              viewport.querySelector("#btn-blucky").addEventListener("click", () => {
-                const q = inp.value.trim() || "banger memes";
-                window.open("https://www.google.com/search?btnI=1&q=" + encodeURIComponent(q), "_blank", "noopener");
-              });
-              viewport.querySelectorAll(".banger-sc").forEach(sc => {
-                sc.addEventListener("click", () => {
-                  if (sc.dataset.url) loadUrlInTab(tab, sc.dataset.url);
-                  else if (sc.dataset.q) runBangerSearch(tab, sc.dataset.q);
-                  else if (sc.dataset.ext) window.open(sc.dataset.ext, "_blank", "noopener");
-                });
-              });
-            } else if (tab.mode === "search") {
-              viewport.innerHTML = tab.html || `<div style="padding:30px">Searching Banger...</div>`;
-              wireSerpEvents(tab);
-            } else if (tab.mode === "url") {
-              viewport.innerHTML = `
-                <div style="display:flex;flex-direction:column;height:100%;">
-                  <div style="background:#f1f3f4;padding:5px 12px;font-size:11px;color:#5f6368;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e0e2e6;">
-                    <span>Loading in sandboxed iframe. If a site blocks embedding, open it externally.</span>
-                    <a href="${esc(tab.value)}" target="_blank" rel="noopener" style="color:#1a73e8;text-decoration:none;font-weight:500;">Open in real tab ↗</a>
-                  </div>
-                  <iframe src="${esc(tab.value)}" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
-                </div>
-              `;
-            }
-          }
-
-          function wireSerpEvents(tab) {
-            const form = viewport.querySelector("#banger-serp-form");
-            if (form) {
-              form.addEventListener("submit", (e) => {
-                e.preventDefault();
-                const val = viewport.querySelector("#banger-serp-input").value.trim();
-                if (val) runBangerSearch(tab, val);
-              });
-            }
-            const logo = viewport.querySelector(".banger-logo-sm");
-            if (logo) logo.addEventListener("click", () => {
-              tab.mode = "home"; tab.title = "Banger"; switchTab(tab.id);
-            });
-            viewport.querySelectorAll(".serp-open-inner").forEach(link => {
-              link.addEventListener("click", (e) => {
-                e.preventDefault();
-                loadUrlInTab(tab, link.dataset.url);
-              });
-            });
-          }
-
-         function runBangerSearch(tab, query) {
-            const googleIframeUrl = "https://www.google.com/search?igu=1&q=" + encodeURIComponent(query);
-            tab.history.push({ mode: tab.mode, value: tab.value, title: tab.title });
-            tab.mode = "url";
-            tab.value = googleIframeUrl;
-            tab.title = `${query} — Banger`;
-            switchTab(tab.id);
-          }
-          function loadUrlInTab(tab, rawUrl) {
-            const url = /^https?:\/\//i.test(rawUrl) ? rawUrl : "https://" + rawUrl;
-            tab.history.push({ mode: tab.mode, value: tab.value, title: tab.title });
-            tab.mode = "url";
-            tab.value = url;
-            try { tab.title = new URL(url).hostname; } catch { tab.title = url; }
-            switchTab(tab.id);
-          }
-
-          function navigateInput(tab, input) {
-            const val = input.trim();
-            if (!val) return;
-            if (val === "banger://home") {
-              tab.mode = "home"; tab.title = "Banger"; switchTab(tab.id);
-            } else if (/^https?:\/\//i.test(val) || /^[\w-]+\.[a-z]{2,}(\/.*)?$/i.test(val)) {
-              loadUrlInTab(tab, val);
-            } else {
-              runBangerSearch(tab, val);
-            }
-          }
-
-          // Top nav bar events
-          newTabBtn.addEventListener("click", () => addTab("home"));
-          body.querySelector('[data-act="home"]').addEventListener("click", () => {
-            const tab = tabs.find(t => t.id === activeTabId);
-            tab.mode = "home"; tab.title = "Banger"; switchTab(tab.id);
-          });
-          body.querySelector('[data-act="back"]').addEventListener("click", () => {
-            const tab = tabs.find(t => t.id === activeTabId);
-            const prev = tab.history.pop();
-            if (prev) {
-              tab.mode = prev.mode; tab.value = prev.value; tab.title = prev.title;
-              if (tab.mode === "search") runBangerSearch(tab, tab.value);
-              else switchTab(tab.id);
-            }
-          });
-          const go = () => {
-            const tab = tabs.find(t => t.id === activeTabId);
-            navigateInput(tab, urlBar.value);
-          };
-          body.querySelector('[data-act="go"]').addEventListener("click", go);
-          urlBar.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
-
-          if (initialQuery) addTab("search", initialQuery);
-          else addTab("home");
-        }
-      });
-    }
-
-    // ================= TERMINAL APP =================
-    function openTerminal() {
-      createWindow({
-        app: "terminal",
-        title: "user@bangeros: ~",
-        icon: ">_",
-        width: 620,
-        height: 400,
-        buildContent: (body) => {
-          body.innerHTML = `<div class="terminal-wrap"></div>`;
-          const term = body.querySelector(".terminal-wrap");
+        app: "kitty",
+        title: "cobalt@cobaltos: ~",
+        buildContent: (body, win, record) => {
+          body.innerHTML = `<div class="kitty-wrap"></div>`;
+          const term = body.querySelector(".kitty-wrap");
           const history = [];
           let histIdx = 0;
+          let activeLoop = null;
 
           const files = {
-            "readme.txt": "Welcome to BangerOS Linux!\nType 'open banger' to launch the Banger Browser, or 'search linux' to query Banger.",
-            "secret.txt": "iykyk: Banger is totally not Google in disguise."
+            "readme.txt": "Welcome to Cobalt OS (/cobalt)!\nShortcuts:\n  Alt+Enter -> New Kitty Terminal\n  Alt+Space -> Rofi Launcher\n  Alt+Q     -> Close active window\n  Alt+V     -> Toggle Float/Tile\n  Alt+1..5  -> Switch Workspaces",
+            "hyprland.lua": "rounding = 0\nborder_size = 2\nactive_border = '#ffffff'\nuser = '/cobalt'"
           };
 
+          const stopLoop = () => {
+            if (activeLoop) {
+              clearInterval(activeLoop.timer);
+              if (activeLoop.el) activeLoop.el.remove();
+              activeLoop = null;
+              addPrompt();
+            }
+          };
+
+          record.onClose = () => { if (activeLoop) clearInterval(activeLoop.timer); };
+
           function print(text, color = null) {
-            const div = document.createElement("div");
-            div.className = "term-line";
-            if (color) div.style.color = color;
-            div.textContent = text;
-            term.appendChild(div);
+            const d = document.createElement("div");
+            d.className = "term-line";
+            if (color) d.style.color = color;
+            d.textContent = text;
+            term.appendChild(d);
+          }
+
+          function printFastfetch() {
+            const box = document.createElement("div");
+            box.className = "fastfetch-grid";
+            box.innerHTML = `
+              <pre class="ff-logo"><span style="color:#ffffff">       _,met$$$$$gg.
+    ,g$$$$$$$$$$$$$$$P.
+  ,g$$P"     """Y$$."."</span>
+<span style="color:#d8dee9"> ,$$P'              \`$$$.
+',$$P       ,ggs.     \`$$b:
+\`d$$'     ,$P"'   .    $$$</span>
+<span style="color:#9aa0b4"> $$P      d$'     ,    $$P
+ $$:      $$.   -    ,d$$'
+ $$;      Y$b._   _,d$P'</span>
+<span style="color:#6c7388"> Y$$.    \`.\`"Y$$$$P"'
+ \`$$b      "-.__
+  \`Y$$
+   \`Y$$.
+     \`$$b.
+       \`Y$$b.
+          \`"Y$b._</span></pre>
+              <div class="ff-info">
+                <div><b style="color:var(--accent)">cobalt</b>@<b style="color:var(--accent)">cobaltos</b></div>
+                <div>-----------------</div>
+                <div><b>OS:</b> Cobalt OS x86_64</div>
+                <div><b>Kernel:</b> Cobalt-Linux 7.3</div>
+                <div><b>WM:</b> Hyprland (Web)</div>
+                <div><b>Shell:</b> fish 4.9.3</div>
+                <div><b>Terminal:</b> kitty</div>
+                <div><b>BG:</b> ${esc(document.getElementById("d-wp-name").textContent.replace("BG: ", ""))}</div>
+                <div><b>Memory:</b> ${(2.1 + openWindows.size * 0.35).toFixed(1)} GiB / 16.0 GiB</div>
+                <div class="ff-swatches">
+                  <span style="background:#1a1b26"></span><span style="background:#f7768e"></span>
+                  <span style="background:#9ece6a"></span><span style="background:#e0af68"></span>
+                  <span style="background:#7aa2f7"></span><span style="background:#bb9af7"></span>
+                  <span style="background:#7dcfff"></span><span style="background:#ffffff"></span>
+                </div>
+              </div>
+            `;
+            term.appendChild(box);
+          }
+
+          function startCava() {
+            const box = document.createElement("pre");
+            box.style.margin = "6px 0";
+            box.style.color = "var(--accent)";
+            term.appendChild(box);
+            const bars = " ▁▂▃▄▅▆▇█";
+            const timer = setInterval(() => {
+              let rows = [];
+              const heights = Array.from({ length: 28 }, (_, i) => Math.floor((Math.sin(Date.now() * 0.006 + i * 0.45) * 0.5 + 0.5) * 7 + Math.random() * 2));
+              for (let r = 6; r >= 0; r--) {
+                rows.push(heights.map(h => h > r ? "██" : "  ").join(" "));
+              }
+              box.textContent = rows.join("\n") + "\n[cava visualizer — press 'q' or Enter to exit]";
+              term.scrollTop = term.scrollHeight;
+            }, 85);
+            activeLoop = { timer, el: null };
+          }
+
+          function startCmatrix() {
+            const box = document.createElement("pre");
+            box.style.margin = "6px 0";
+            box.style.color = "#38bdf8";
+            term.appendChild(box);
+            const chars = "01COBALT0XB1RU$#*";
+            const lines = Array(9).fill("");
+            const timer = setInterval(() => {
+              let row = "";
+              for (let i = 0; i < 48; i++) {
+                row += Math.random() > 0.72 ? chars[Math.floor(Math.random() * chars.length)] : " ";
+              }
+              lines.unshift(row);
+              lines.pop();
+              box.textContent = lines.join("\n") + "\n[cmatrix — press 'q' or Enter to exit]";
+              term.scrollTop = term.scrollHeight;
+            }, 90);
+            activeLoop = { timer, el: null };
+          }
+
+          function startBtop() {
+            const box = document.createElement("pre");
+            box.style.margin = "6px 0";
+            box.style.color = "#d8dee9";
+            term.appendChild(box);
+            const bar = (pct) => "█".repeat(Math.round(pct / 5)) + "░".repeat(20 - Math.round(pct / 5));
+            const timer = setInterval(() => {
+              const cpu = Math.min(99, 8 + openWindows.size * 7 + Math.floor(Math.random() * 14));
+              const mem = Math.min(95, 18 + openWindows.size * 5);
+              box.textContent =
+                `┌─ cobalt@cobaltos (btop) ─────────────────┐\n` +
+                `│ CPU  [${bar(cpu)}] ${String(cpu).padStart(2)}% │\n` +
+                `│ MEM  [${bar(mem)}] ${String(mem).padStart(2)}% │\n` +
+                `│ FPS  ${String(fpsCounter).padStart(3)}   Windows: ${String(openWindows.size).padStart(2)}              │\n` +
+                `└──────────────────── press 'q' to exit ───┘`;
+              term.scrollTop = term.scrollHeight;
+            }, 400);
+            activeLoop = { timer, el: null };
           }
 
           function addPrompt() {
+            if (activeLoop) return;
             const row = document.createElement("div");
-            row.className = "term-input-row";
-            row.innerHTML = `<span class="term-prompt">user@bangeros:~$</span><input class="term-input" type="text" spellcheck="false" />`;
+            row.className = "tide-row";
+            const nowStr = new Date().toTimeString().slice(0, 8);
+            row.innerHTML = `
+              <div class="tide-left">
+                <span class="tide-pill">/cobalt</span>
+                <span class="tide-dir">~</span>
+                <input class="term-input" type="text" spellcheck="false" />
+              </div>
+              <span class="tide-time">${nowStr}</span>
+            `;
             term.appendChild(row);
             const inp = row.querySelector(".term-input");
             inp.focus();
@@ -1138,7 +1428,7 @@
                   histIdx = history.length;
                   runCmd(cmd);
                 }
-                addPrompt();
+                if (!activeLoop) addPrompt();
               }
             });
           }
@@ -1148,80 +1438,434 @@
             const rest = args.join(" ");
             switch (cmd.toLowerCase()) {
               case "help":
-                print("Commands: help, neofetch, ls, cat <file>, whoami, date, open <app>, search <query>, clear");
+                print("Commands: fastfetch, cava, cmatrix, btop, ls, cat <file>, wallpaper <url>, bg, open <app>, search <q>, clear");
                 break;
-              case "whoami":
-                print("user");
+              case "fastfetch":
+              case "neofetch":
+                printFastfetch();
                 break;
-              case "date":
-                print(new Date().toString());
+              case "cava":
+                startCava();
+                break;
+              case "cmatrix":
+                startMatrix();
+                break;
+              case "btop":
+                startBtop();
                 break;
               case "ls":
-                print("Desktop  Documents  Downloads  readme.txt  secret.txt", "#a3be8c");
+                print("Desktop  Documents  Pictures  hyprland.lua  readme.txt", "#88c0d0");
                 break;
               case "cat":
-                if (files[rest]) print(files[rest]);
-                else print(`cat: ${rest || "(empty)"}: No such file`, "#bf616a");
+                print(files[rest] || `cat: ${rest || "(empty)"}: No such file`, files[rest] ? null : "#f7768e");
                 break;
-              case "neofetch":
-                print([
-                  "   .--.      user@bangeros",
-                  "  |o_o |     -------------",
-                  "  |:_/ |     OS: BangerOS 26.04 LTS x86_64",
-                  " //   \\ \\    Kernel: Web-Linux 6.12-banger",
-                  "(|     | )   DE: BangerGNOME",
-                  "/'\\_   _/`\\  Browser: Banger Search Engine",
-                  "\\___)=(___/  Shell: bsh 5.2"
-                ].join("\n"), "#88c0d0");
+              case "whoami":
+                print("cobalt");
+                break;
+              case "wallpaper":
+                if (!rest) openWallpapers();
+                else {
+                  addCustomWallpaper(rest);
+                  print("Wallpaper switched to: " + rest, "#9ece6a");
+                }
+                break;
+              case "bg":
+                openWallpapers();
                 break;
               case "open":
-                if (!rest) print("Usage: open [banger|files|notes|terminal]");
-                else if (rest === "banger" || rest === "browser") openBrowser();
-                else launchApp(rest);
+                launchApp(rest || "browser");
                 break;
               case "search":
-                if (!rest) print("Usage: search <query>");
-                else openBrowser(rest);
+                if (rest) openBrowser(rest);
+                else print("Usage: search <query>");
                 break;
               case "clear":
                 term.innerHTML = "";
                 break;
               default:
-                print(`bsh: ${cmd}: command not found (try 'help')`, "#bf616a");
+                print(`fish: Unknown command: ${cmd} (try 'help')`, "#f7768e");
             }
           }
 
+          win.addEventListener("keydown", (e) => {
+            if (activeLoop && (e.key === "q" || e.key === "Escape" || e.key === "Enter" || (e.ctrlKey && e.key === "c"))) {
+              e.preventDefault();
+              stopLoop();
+            }
+          });
+
           term.addEventListener("click", () => {
+            if (activeLoop) return;
             const active = term.querySelector(".term-input:not(:disabled)");
             if (active) active.focus();
           });
 
-          print("BangerOS Linux Shell — type 'help' or 'neofetch'.", "#81a1c1");
+          printFastfetch();
+          if (autoCmd) runCmd(autoCmd);
           addPrompt();
         }
       });
     }
 
-    // ================= FILES & NOTES APPS =================
+    // ================= WALLPAPER & WEB URL SWITCHER =================
+    const wpWindowRefs = new Set();
+
+    function refreshWallpaperWindows() {
+      wpWindowRefs.forEach(fn => fn());
+    }
+
+    function openWallpapers() {
+      createWindow({
+        app: "wallpapers",
+        title: "Cobalt BG & Web Wallpaper Switcher",
+        buildContent: (body, win, record) => {
+          body.innerHTML = `
+            <div class="wp-app">
+              <div class="wp-add-box">
+                <div style="font-weight:700;font-size:12px;">+ Add Any Web / Image / YouTube URL as Live Wallpaper</div>
+                <div class="wp-form-row">
+                  <input class="wp-input" id="wp-url" style="flex:2;min-width:190px;" placeholder="https://... (Image, GIF, YouTube video, or Webpage URL)" />
+                  <input class="wp-input" id="wp-name" style="flex:1;min-width:110px;" placeholder="Label (optional)" />
+                  <select class="wp-select" id="wp-kind">
+                    <option value="auto">Auto Detect</option>
+                    <option value="image">Image / GIF</option>
+                    <option value="webpage">Webpage Iframe</option>
+                  </select>
+                  <button class="wp-btn" id="wp-add-btn">Set & Save</button>
+                </div>
+                <div style="font-size:11px;color:var(--text-dim);">
+                  Tip: Direct images (.png/.jpg/.gif), YouTube links (muted loop), and embeddable sites load right behind your windows!
+                </div>
+              </div>
+              <div style="font-weight:700;font-size:12px;">Switch Backgrounds (Built-in + Saved URLs)</div>
+              <div class="wp-cards" id="wp-cards"></div>
+            </div>
+          `;
+
+          const urlInp = body.querySelector("#wp-url");
+          const nameInp = body.querySelector("#wp-name");
+          const kindSel = body.querySelector("#wp-kind");
+          const cardsEl = body.querySelector("#wp-cards");
+
+          function renderCards() {
+            const custom = loadCustomWps();
+            const all = [...BUILTIN_WPS, ...custom];
+            cardsEl.innerHTML = "";
+            all.forEach(wp => {
+              const card = document.createElement("div");
+              card.className = "wp-card" + (wp.id === activeWpId ? " active" : "");
+              let thumbStyle = "";
+              let thumbInner = wp.preview || "🌐";
+              if (wp.type === "builtin") {
+                if (wp.id === "saturn") thumbStyle = "background:#040406;";
+                if (wp.id === "dunes") thumbStyle = "background:linear-gradient(#0b1021,#18233f);";
+                if (wp.id === "tokyonight") thumbStyle = "background:linear-gradient(#0f101a,#2a1f4d);";
+                if (wp.id === "matrix") thumbStyle = "background:#040a14;";
+              } else if (wp.kind !== "webpage" && !extractYouTubeId(wp.url)) {
+                thumbStyle = `background-image:url('${esc(wp.url)}');`;
+                thumbInner = "";
+              } else if (extractYouTubeId(wp.url)) {
+                thumbInner = "▶️";
+                thumbStyle = "background:#14080c;";
+              }
+
+              card.innerHTML = `
+                <div class="wp-thumb" style="${thumbStyle}">${thumbInner}</div>
+                <div class="wp-meta">
+                  <span class="wp-name" title="${esc(wp.url || wp.name)}">${esc(wp.name)}</span>
+                  ${wp.type === "web" ? `<button class="wp-del" title="Remove">✕</button>` : `<span style="color:var(--text-dim)">built-in</span>`}
+                </div>
+              `;
+              card.addEventListener("click", (e) => {
+                if (e.target.classList.contains("wp-del")) {
+                  const next = loadCustomWps().filter(x => x.id !== wp.id);
+                  saveCustomWps(next);
+                  if (activeWpId === wp.id) applyWallpaper("saturn");
+                  else renderCards();
+                } else {
+                  applyWallpaper(wp);
+                }
+              });
+              cardsEl.appendChild(card);
+            });
+          }
+
+          body.querySelector("#wp-add-btn").addEventListener("click", () => {
+            if (!urlInp.value.trim()) return;
+            addCustomWallpaper(urlInp.value, nameInp.value, kindSel.value);
+            urlInp.value = "";
+            nameInp.value = "";
+          });
+          urlInp.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") body.querySelector("#wp-add-btn").click();
+          });
+
+          wpWindowRefs.add(renderCards);
+          record.onClose = () => wpWindowRefs.delete(renderCards);
+          renderCards();
+        }
+      });
+    }
+
+    // ================= BANGER BROWSER (Fixed Live Search) =================
+    function openBrowser(initialQuery = null) {
+      createWindow({
+        app: "browser",
+        title: "Banger Browser",
+        buildContent: (body, win) => {
+          body.innerHTML = `
+            <div class="browser-shell">
+              <div class="browser-tabs"><button class="b-new-tab" title="New Tab">+</button></div>
+              <div class="browser-nav">
+                <button class="nav-btn" data-act="back">←</button>
+                <button class="nav-btn" data-act="home">⌂</button>
+                <input class="url-bar" type="text" placeholder="Search Banger or enter any URL..." />
+                <button class="nav-btn" data-act="go">↵</button>
+                <button class="set-bg-btn" title="Use current URL as Cobalt OS wallpaper">Set as BG</button>
+              </div>
+              <div class="browser-viewport"></div>
+            </div>
+          `;
+
+          const tabsBar = body.querySelector(".browser-tabs");
+          const newTabBtn = body.querySelector(".b-new-tab");
+          const urlBar = body.querySelector(".url-bar");
+          const viewport = body.querySelector(".browser-viewport");
+          const titleEl = win.querySelector(".win-title-text");
+
+          let tabs = [], activeTabId = null, tabCounter = 0;
+
+          function renderTabs() {
+            tabsBar.querySelectorAll(".b-tab").forEach(t => t.remove());
+            tabs.forEach(tab => {
+              const el = document.createElement("div");
+              el.className = "b-tab" + (tab.id === activeTabId ? " active" : "");
+              el.innerHTML = `<span class="b-tab-title">${esc(tab.title)}</span><button class="b-tab-close">✕</button>`;
+              el.addEventListener("click", (e) => {
+                if (e.target.classList.contains("b-tab-close")) closeTab(tab.id);
+                else switchTab(tab.id);
+              });
+              tabsBar.insertBefore(el, newTabBtn);
+            });
+          }
+
+          function addTab(mode = "home", value = "") {
+            const id = ++tabCounter;
+            const tab = { id, title: "Banger", mode, value, history: [] };
+            tabs.push(tab);
+            switchTab(id);
+            if (mode === "search" && value) runBangerSearch(tab, value);
+            if (mode === "url" && value) loadUrlInTab(tab, value);
+          }
+
+          function closeTab(id) {
+            if (tabs.length === 1) {
+              tabs[0].mode = "home"; tabs[0].value = ""; tabs[0].title = "Banger";
+              switchTab(tabs[0].id);
+              return;
+            }
+            const idx = tabs.findIndex(t => t.id === id);
+            tabs.splice(idx, 1);
+            switchTab(activeTabId === id ? tabs[Math.max(0, idx - 1)].id : activeTabId);
+          }
+
+          function switchTab(id) {
+            activeTabId = id;
+            const tab = tabs.find(t => t.id === id);
+            if (!tab) return;
+            titleEl.textContent = `${tab.title} — Banger`;
+            urlBar.value = tab.mode === "home" ? "banger://home"
+              : tab.mode === "search" ? `banger://search?q=${tab.value}`
+              : tab.value;
+            renderTabs();
+            renderViewport(tab);
+          }
+
+          const logoHtml = (cls) => `<div class="${cls}"><span>B</span><span>a</span><span>n</span><span>g</span><span>e</span><span>r</span></div>`;
+
+          function renderViewport(tab) {
+            if (tab.mode === "home") {
+              viewport.innerHTML = `
+                <div class="banger-home">
+                  ${logoHtml("banger-logo")}
+                  <form class="banger-search-box" id="bh-form">
+                    <span style="color:#9aa0a6">🔍</span>
+                    <input type="text" id="bh-inp" placeholder="Search Banger or paste a URL..." autofocus />
+                  </form>
+                  <div class="banger-btns">
+                    <button class="banger-btn" id="bh-go">Banger Search</button>
+                    <button class="banger-btn" id="bh-lucky">I'm Feeling Banger</button>
+                  </div>
+                </div>
+              `;
+              const inp = viewport.querySelector("#bh-inp");
+              const sub = () => { if (inp.value.trim()) navigateInput(tab, inp.value.trim()); };
+              viewport.querySelector("#bh-form").addEventListener("submit", (e) => { e.preventDefault(); sub(); });
+              viewport.querySelector("#bh-go").addEventListener("click", sub);
+              viewport.querySelector("#bh-lucky").addEventListener("click", () => {
+                window.open("https://www.google.com/search?btnI=1&q=" + encodeURIComponent(inp.value.trim() || "hyprland rice"), "_blank", "noopener");
+              });
+            } else if (tab.mode === "search") {
+              viewport.innerHTML = tab.html || "";
+              wireSerp(tab);
+            } else if (tab.mode === "url") {
+              viewport.innerHTML = `
+                <div style="display:flex;flex-direction:column;height:100%;">
+                  <div style="background:#f1f3f4;padding:4px 10px;font-size:11px;color:#5f6368;display:flex;justify-content:space-between;border-bottom:1px solid #e0e2e6;">
+                    <span>Iframe view (if a site blocks framing, open externally)</span>
+                    <a href="${esc(tab.value)}" target="_blank" rel="noopener" style="color:#1a73e8;text-decoration:none;">Open in real tab ↗</a>
+                  </div>
+                  <iframe src="${esc(tab.value)}" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+                </div>
+              `;
+            }
+          }
+
+          function wireSerp(tab) {
+            const f = viewport.querySelector("#bs-form");
+            if (f) f.addEventListener("submit", (e) => {
+              e.preventDefault();
+              const q = viewport.querySelector("#bs-inp").value.trim();
+              if (q) runBangerSearch(tab, q);
+            });
+            const lg = viewport.querySelector(".banger-logo-sm");
+            if (lg) lg.addEventListener("click", () => { tab.mode = "home"; tab.title = "Banger"; switchTab(tab.id); });
+            viewport.querySelectorAll(".serp-open-inner").forEach(a => {
+              a.addEventListener("click", (e) => { e.preventDefault(); loadUrlInTab(tab, a.dataset.url); });
+            });
+          }
+
+          async function runBangerSearch(tab, query) {
+            tab.history.push({ mode: tab.mode, value: tab.value, title: tab.title });
+            tab.mode = "search"; tab.value = query; tab.title = `${query} - Banger`;
+            const googleUrl = "https://www.google.com/search?q=" + encodeURIComponent(query);
+            const headerHtml = `
+              <div class="banger-serp-header">
+                ${logoHtml("banger-logo-sm")}
+                <form class="banger-search-box" id="bs-form" style="height:38px;max-width:460px;">
+                  <input type="text" id="bs-inp" value="${esc(query)}" />
+                </form>
+              </div>
+              <div class="banger-serp-body">
+                <div class="google-bridge-card">
+                  <div>
+                    <div style="font-weight:700;font-size:13.5px;">Search "${esc(query)}" on Google</div>
+                    <div style="font-size:12px;color:#5f6368;">Browsers block Google inside iframes—click here for full Google results.</div>
+                  </div>
+                  <a class="google-open-btn" href="${esc(googleUrl)}" target="_blank" rel="noopener">Open Google ↗</a>
+                </div>
+                <div id="serp-res"><div style="color:#5f6368;">Searching...</div></div>
+              </div>
+            `;
+            tab.html = headerHtml;
+            switchTab(tab.id);
+
+            let items = "";
+            try {
+              const [wRes, hRes] = await Promise.allSettled([
+                fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=5&srsearch=${encodeURIComponent(query)}`).then(r => r.json()),
+                fetch(`https://hn.algolia.com/api/v1/search?hitsPerPage=3&query=${encodeURIComponent(query)}`).then(r => r.json())
+              ]);
+              if (wRes.status === "fulfilled" && wRes.value?.query?.search?.length) {
+                for (const it of wRes.value.query.search) {
+                  const u = `https://en.m.wikipedia.org/wiki/${encodeURIComponent(it.title.replace(/ /g, "_"))}`;
+                  items += `
+                    <div class="serp-item">
+                      <div class="serp-cite">https://en.wikipedia.org › ${esc(it.title)}</div>
+                      <a class="serp-title serp-open-inner" href="#" data-url="${esc(u)}">${esc(it.title)} — Wikipedia</a>
+                      <div class="serp-snippet">${esc(it.snippet.replace(/<[^>]+>/g, ""))}...</div>
+                    </div>
+                  `;
+                }
+              }
+              if (hRes.status === "fulfilled" && hRes.value?.hits?.length) {
+                for (const h of hRes.value.hits) {
+                  const u = h.url || `https://news.ycombinator.com/item?id=${h.objectID}`;
+                  items += `
+                    <div class="serp-item">
+                      <div class="serp-cite">${esc(u)}</div>
+                      <a class="serp-title" href="${esc(u)}" target="_blank" rel="noopener">${esc(h.title || "Discussion")}</a>
+                      <div class="serp-snippet">Hacker News · ${h.points ?? 0} points</div>
+                    </div>
+                  `;
+                }
+              }
+            } catch {}
+
+            if (!items) items = `<div class="serp-item"><a class="serp-title" href="${esc(googleUrl)}" target="_blank" rel="noopener">View "${esc(query)}" on Google ↗</a></div>`;
+            if (tab.mode === "search" && tab.value === query) {
+              tab.html = headerHtml.replace('<div id="serp-res"><div style="color:#5f6368;">Searching...</div></div>', `<div id="serp-res">${items}</div>`);
+              if (activeTabId === tab.id) {
+                const c = viewport.querySelector("#serp-res");
+                if (c) { c.innerHTML = items; wireSerp(tab); }
+              }
+            }
+          }
+
+          function loadUrlInTab(tab, rawUrl) {
+            const url = /^https?:\/\//i.test(rawUrl) ? rawUrl : "https://" + rawUrl;
+            tab.history.push({ mode: tab.mode, value: tab.value, title: tab.title });
+            tab.mode = "url"; tab.value = url;
+            try { tab.title = new URL(url).hostname; } catch { tab.title = url; }
+            switchTab(tab.id);
+          }
+
+          function navigateInput(tab, val) {
+            if (val === "banger://home") { tab.mode = "home"; tab.title = "Banger"; switchTab(tab.id); }
+            else if (/^https?:\/\//i.test(val) || /^[\w-]+\.[a-z]{2,}(\/.*)?$/i.test(val)) loadUrlInTab(tab, val);
+            else runBangerSearch(tab, val);
+          }
+
+          newTabBtn.addEventListener("click", () => addTab("home"));
+          body.querySelector('[data-act="home"]').addEventListener("click", () => {
+            const t = tabs.find(x => x.id === activeTabId);
+            t.mode = "home"; t.title = "Banger"; switchTab(t.id);
+          });
+          body.querySelector('[data-act="back"]').addEventListener("click", () => {
+            const t = tabs.find(x => x.id === activeTabId);
+            const p = t.history.pop();
+            if (p) {
+              t.mode = p.mode; t.value = p.value; t.title = p.title;
+              if (t.mode === "search") runBangerSearch(t, t.value);
+              else switchTab(t.id);
+            }
+          });
+          const go = () => {
+            const t = tabs.find(x => x.id === activeTabId);
+            if (urlBar.value.trim()) navigateInput(t, urlBar.value.trim());
+          };
+          body.querySelector('[data-act="go"]').addEventListener("click", go);
+          urlBar.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+
+          body.querySelector(".set-bg-btn").addEventListener("click", () => {
+            const val = urlBar.value.trim();
+            if (val && !val.startsWith("banger://")) {
+              addCustomWallpaper(val);
+            } else {
+              openWallpapers();
+            }
+          });
+
+          addTab(initialQuery ? "search" : "home", initialQuery || "");
+        }
+      });
+    }
+
+    // ================= FILES & NOTES =================
     function openFiles() {
       createWindow({
         app: "files",
-        title: "Files — /home/user",
-        icon: "📁",
-        width: 560,
-        height: 380,
+        title: "/home/cobalt",
         buildContent: (body) => {
           body.innerHTML = `
             <div class="files-wrap">
-              <div class="file-card" data-open="browser"><div class="f-ico">🌐</div><span>Banger.desktop</span></div>
-              <div class="file-card" data-open="terminal"><div class="f-ico">⚙️</div><span>Terminal.desktop</span></div>
-              <div class="file-card" data-open="notes"><div class="f-ico">📄</div><span>readme.txt</span></div>
-              <div class="file-card"><div class="f-ico">📁</div><span>Documents</span></div>
-              <div class="file-card"><div class="f-ico">📁</div><span>Downloads</span></div>
-              <div class="file-card"><div class="f-ico">🖼️</div><span>wallpaper.png</span></div>
+              <div class="file-card" data-open="kitty"><div>⚙️</div><span>kitty.desktop</span></div>
+              <div class="file-card" data-open="browser"><div>🌐</div><span>banger.desktop</span></div>
+              <div class="file-card" data-open="wallpapers"><div>🪐</div><span>wallpapers</span></div>
+              <div class="file-card" data-open="notes"><div>📄</div><span>notes.txt</span></div>
             </div>
           `;
-          body.querySelectorAll(".file-card[data-open]").forEach(c => {
+          body.querySelectorAll(".file-card").forEach(c => {
             c.addEventListener("dblclick", () => launchApp(c.dataset.open));
           });
         }
@@ -1231,57 +1875,110 @@
     function openNotes() {
       createWindow({
         app: "notes",
-        title: "Notes",
-        icon: "📝",
-        width: 460,
-        height: 360,
+        title: "notes.txt — cobalt",
         buildContent: (body) => {
-          const saved = localStorage.getItem("bangeros_notes") ?? "Welcome to BangerOS Linux!\n\n- Double-click desktop icons or single-click the dock.\n- Try searching on Banger Browser.";
-          body.innerHTML = `<textarea class="notes-area" placeholder="Write something..."></textarea>`;
+          body.innerHTML = `<textarea class="notes-area"></textarea>`;
           const ta = body.querySelector("textarea");
-          ta.value = saved;
-          ta.addEventListener("input", () => localStorage.setItem("bangeros_notes", ta.value));
+          ta.value = localStorage.getItem("cobaltos_notes") ??
+            "# Cobalt OS (/cobalt)\n\n- Alt+Enter: Kitty Terminal\n- Alt+Space: Rofi Launcher\n- Alt+V: Toggle Tile / Float\n- Alt+Q: Close Window\n- Alt+1..5: Switch Workspaces\n\nTry 'cava', 'cmatrix', 'btop', or 'wallpaper <url>' in Kitty!";
+          ta.addEventListener("input", () => localStorage.setItem("cobaltos_notes", ta.value));
         }
       });
     }
 
-    // ================= APP LAUNCHER =================
-    function launchApp(app) {
-      drawer.classList.remove("open");
-      // If minimized window exists for non-browser apps, restore it
-      if (app !== "browser") {
-        for (const w of openWindows.values()) {
-          if (w.app === app && w.el.classList.contains("minimized")) {
-            w.el.classList.remove("minimized");
-            focusWindow(w.el);
-            return;
-          }
-        }
+    // ================= ROFI LAUNCHER & SHORTCUTS =================
+    const rofiOverlay = document.getElementById("rofi-overlay");
+    const rofiInput = document.getElementById("rofi-input");
+    const rofiList = document.getElementById("rofi-list");
+
+    const ROFI_ITEMS = [
+      { id: "kitty", label: "kitty (terminal)", hint: "Alt+Enter", action: () => openKitty() },
+      { id: "browser", label: "banger (browser)", hint: "search & web", action: () => openBrowser() },
+      { id: "wallpapers", label: "bg switcher (urls & themes)", hint: "change wallpaper", action: () => openWallpapers() },
+      { id: "cava", label: "cava (visualizer)", hint: "terminal audio", action: () => openKitty("cava") },
+      { id: "files", label: "files (/home/cobalt)", hint: "file manager", action: () => openFiles() },
+      { id: "notes", label: "notes.txt", hint: "scratchpad", action: () => openNotes() },
+      { id: "toggle-layout", label: "toggle tile / float", hint: "Alt+V", action: () => document.getElementById("layout-btn").click() }
+    ];
+
+    let rofiIdx = 0;
+
+    function renderRofi() {
+      const q = rofiInput.value.trim();
+      const ql = q.toLowerCase();
+      let items = ROFI_ITEMS.filter(it => it.label.toLowerCase().includes(ql) || it.hint.toLowerCase().includes(ql));
+
+      // If user types a URL directly into Rofi, offer instant "Set as Background"!
+      if (/^https?:\/\//i.test(q) || /^[\w-]+\.[a-z]{2,}(\/.*)?$/i.test(q)) {
+        items = [
+          { id: "set-wp", label: `Set "${q}" as Background`, hint: "wallpaper", action: () => addCustomWallpaper(q) },
+          { id: "open-url", label: `Open "${q}" in Banger`, hint: "browser", action: () => openBrowser(q) },
+          ...items
+        ];
       }
-      if (app === "browser") openBrowser();
-      else if (app === "terminal") openTerminal();
+
+      if (rofiIdx >= items.length) rofiIdx = 0;
+      rofiList.innerHTML = "";
+      items.forEach((it, i) => {
+        const row = document.createElement("div");
+        row.className = "rofi-item" + (i === rofiIdx ? " selected" : "");
+        row.innerHTML = `<span>${esc(it.label)}</span><span class="r-hint">${esc(it.hint)}</span>`;
+        row.addEventListener("click", () => { rofiOverlay.classList.remove("open"); it.action(); });
+        rofiList.appendChild(row);
+      });
+      return items;
+    }
+
+    function toggleRofi() {
+      const open = rofiOverlay.classList.toggle("open");
+      if (open) {
+        rofiInput.value = "";
+        rofiIdx = 0;
+        renderRofi();
+        setTimeout(() => rofiInput.focus(), 10);
+      }
+    }
+
+    document.getElementById("rofi-trigger").addEventListener("click", toggleRofi);
+    rofiOverlay.addEventListener("click", (e) => { if (e.target === rofiOverlay) rofiOverlay.classList.remove("open"); });
+    rofiInput.addEventListener("input", () => { rofiIdx = 0; renderRofi(); });
+    rofiInput.addEventListener("keydown", (e) => {
+      const items = renderRofi();
+      if (e.key === "Escape") rofiOverlay.classList.remove("open");
+      else if (e.key === "ArrowDown") { e.preventDefault(); rofiIdx = (rofiIdx + 1) % Math.max(1, items.length); renderRofi(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); rofiIdx = (rofiIdx - 1 + items.length) % Math.max(1, items.length); renderRofi(); }
+      else if (e.key === "Enter" && items[rofiIdx]) {
+        rofiOverlay.classList.remove("open");
+        items[rofiIdx].action();
+      }
+    });
+
+    function launchApp(app) {
+      if (app === "kitty" || app === "terminal") openKitty();
+      else if (app === "browser" || app === "banger") openBrowser();
+      else if (app === "wallpapers" || app === "bg") openWallpapers();
       else if (app === "files") openFiles();
       else if (app === "notes") openNotes();
     }
 
-    // Desktop icon clicks (single click selects, double click opens)
-    document.querySelectorAll(".d-icon").forEach(icon => {
-      icon.addEventListener("click", (e) => {
-        e.stopPropagation();
-        document.querySelectorAll(".d-icon").forEach(i => i.classList.remove("selected"));
-        icon.classList.add("selected");
-      });
-      icon.addEventListener("dblclick", () => launchApp(icon.dataset.app));
+    document.querySelectorAll("[data-launch]").forEach(btn => {
+      btn.addEventListener("click", () => launchApp(btn.dataset.launch));
     });
 
-    // Dock & App Drawer single clicks
-    document.querySelectorAll(".dock-item[data-app], .drawer-card[data-app]").forEach(el => {
-      el.addEventListener("click", () => launchApp(el.dataset.app));
+    // Global Hyprland-style Keybinds (Alt + key)
+    window.addEventListener("keydown", (e) => {
+      if (!e.altKey) return;
+      if (e.code === "Space") { e.preventDefault(); toggleRofi(); }
+      else if (e.key === "Enter") { e.preventDefault(); openKitty(); }
+      else if (e.key.toLowerCase() === "q" && focusedWinId) { e.preventDefault(); closeWindow(focusedWinId); }
+      else if (e.key.toLowerCase() === "v") { e.preventDefault(); document.getElementById("layout-btn").click(); }
+      else if (/^[1-5]$/.test(e.key)) { e.preventDefault(); switchWorkspace(Number(e.key)); }
     });
 
-    // Open Banger Browser on boot
+    // ================= BOOT COBALT OS =================
+    applyWallpaper(activeWpId);
+    openKitty();
     openBrowser();
   </script>
 </body>
 </html>
-  
