@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BangerOS Linux — Desktop</title>
+  <style>
+    :root {
+      --panel-bg: rgba(18, 19, 26, 0.82);
+      --dock-bg: rgba(24, 26, 36, 0.72);
+      --win-bg: #1e2029;
+      --win-header: #262936;
+      --win-border: rgba(255, 255, 255, 0.12);
+      --text-main: #eef0f7;
+      --text-dim: #9aa0b4;
+      --accent: #3584e4;
+      --wallpaper: radial-gradient(circle at 20% 25%, #3b2d7a 0%, transparent 45%),
+                   radial-gradient(circle at 80% 70%, #0f6b75 0%, transparent 50%),
+                   linear-gradient(135deg, #0d101c 0%, #1a1530 50%, #0b1b26 100%);
+    }
+
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Ubuntu", "Segoe UI", Roboto, sans-serif;
+      color: var(--text-main);
+      background: #0d101c;
+    }
+
+    body.interacting iframe { pointer-events: none; }
+
+    /* Desktop Background */
+    #desktop {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      background: var(--wallpaper);
+      background-size: cover;
+      overflow: hidden;
+      transition: background 0.4s ease;
+    }
+
+    /* Top Linux Panel */
+    #top-panel {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 32px;
+      background: var(--panel-bg);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      font-size: 13px;
+      font-weight: 500;
+      z-index: 9000;
+    }
+
+    .panel-btn {
+      padding: 3px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .panel-btn:hover { background: rgba(255,255,255,0.12); }
+
+    #clock { font-variant-numeric: tabular-nums; }
+
+    /* System Menu Popover */
+    #sys-menu {
+      position: fixed;
+      top: 40px; right: 12px;
+      width: 240px;
+      background: rgba(30, 32, 43, 0.94);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--win-border);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+      z-index: 9500;
+      display: none;
+    }
+    #sys-menu.open { display: block; }
+    #sys-menu h4 { margin: 0 0 10px; font-size: 12px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.06em; }
+    .wp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .wp-swatch {
+      height: 38px; border-radius: 8px; cursor: pointer;
+      border: 2px solid transparent; transition: transform 0.15s, border-color 0.15s;
+    }
+    .wp-swatch:hover { transform: scale(1.05); border-color: #fff; }
+
+    /* Desktop Icons */
+    #desktop-icons {
+      position: absolute;
+      top: 48px; left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      z-index: 10;
+    }
+
+    .d-icon {
+      width: 78px;
+      padding: 8px 4px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.15s;
+    }
+    .d-icon:hover { background: rgba(255,255,255,0.1); }
+    .d-icon.selected { background: rgba(53, 132, 228, 0.35); outline: 1px solid rgba(53,132,228,0.6); }
+    .d-icon .glyph {
+      width: 44px; height: 44px;
+      border-radius: 12px;
+      display: grid; place-items: center;
+      font-size: 22px;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.3);
+    }
+    .d-icon span {
+      font-size: 12px;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+      line-height: 1.2;
+    }
+
+    /* Windows Layer */
+    #windows-layer {
+      position: absolute;
+      inset: 32px 0 0 0;
+      pointer-events: none;
+    }
+
+    .window {
+      position: absolute;
+      background: var(--win-bg);
+      border: 1px solid var(--win-border);
+      border-radius: 12px;
+      box-shadow: 0 22px 55px rgba(0,0,0,0.55);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      pointer-events: auto;
+      min-width: 320px;
+      min-height: 220px;
+    }
+    .window.minimized { display: none; }
+    .window.maximized {
+      top: 0 !important;
+      left: 0 !important;
+      width: 100% !important;
+      height: calc(100vh - 32px) !important;
+      border-radius: 0;
+    }
+
+    .win-titlebar {
+      height: 38px;
+      background: var(--win-header);
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      cursor: grab;
+      flex-shrink: 0;
+    }
+    .win-titlebar:active { cursor: grabbing; }
+    .win-title {
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-main);
+    }
+    .win-controls { display: flex; gap: 8px; align-items: center; }
+    .win-ctrl {
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      display: grid; place-items: center;
+      font-size: 9px;
+      color: transparent;
+      transition: filter 0.15s, color 0.15s;
+    }
+    .win-ctrl:hover { filter: brightness(1.15); color: rgba(0,0,0,0.75); }
+    .ctrl-min { background: #f6c150; }
+    .ctrl-max { background: #56c963; }
+    .ctrl-close { background: #ed5f58; }
+
+    .win-body {
+      flex: 1;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      user-select: text;
+    }
+
+    .win-resize {
+      position: absolute;
+      right: 0; bottom: 0;
+      width: 16px; height: 16px;
+      cursor: nwse-resize;
+      z-index: 5;
+    }
+
+    /* Bottom Dock */
+    #dock {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--dock-bg);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 20px;
+      padding: 7px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.5);
+      z-index: 9000;
+    }
+
+    .dock-item {
+      position: relative;
+      width: 44px; height: 44px;
+      border-radius: 12px;
+      display: grid; place-items: center;
+      font-size: 22px;
+      cursor: pointer;
+      transition: transform 0.16s ease, background 0.16s;
+    }
+    .dock-item:hover { transform: translateY(-6px) scale(1.1); }
+    .dock-item.running::after {
+      content: "";
+      position: absolute;
+      bottom: -5px;
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: #fff;
+    }
+    .dock-sep {
+      width: 1px; height: 28px;
+      background: rgba(255,255,255,0.16);
+      margin: 0 2px;
+    }
+
+    /* Activities App Drawer */
+    #app-drawer {
+      position: fixed;
+      inset: 32px 0 0 0;
+      background: rgba(12, 13, 19, 0.84);
+      backdrop-filter: blur(22px);
+      z-index: 8800;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+    }
+    #app-drawer.open { display: flex; }
+    .drawer-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 110px);
+      gap: 22px;
+    }
+    .drawer-card {
+      padding: 16px 10px;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.15s;
+    }
+    .drawer-card:hover { background: rgba(255,255,255,0.1); transform: translateY(-3px); }
+    .drawer-card .glyph {
+      width: 58px; height: 58px;
+      border-radius: 16px;
+      display: grid; place-items: center;
+      font-size: 28px;
+    }
+
+    /* ================= BANGER BROWSER APP ================= */
+    .browser-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      background: #ffffff;
+      color: #202124;
+    }
+    .browser-tabs {
+      background: #dee1e6;
+      display: flex;
+      align-items: flex-end;
+      padding: 6px 8px 0;
+      gap: 4px;
+      overflow-x: auto;
+      flex-shrink: 0;
+    }
+    .b-tab {
+      max-width: 190px;
+      min-width: 110px;
+      height: 30px;
+      background: rgba(255,255,255,0.45);
+      border-radius: 8px 8px 0 0;
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: #3c4043;
+      cursor: pointer;
+    }
+    .b-tab.active { background: #ffffff; color: #202124; font-weight: 500; }
+    .b-tab-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .b-tab-close {
+      border: none; background: transparent; cursor: pointer;
+      width: 16px; height: 16px; border-radius: 50%;
+      font-size: 11px; color: #5f6368; display: grid; place-items: center;
+    }
+    .b-tab-close:hover { background: rgba(0,0,0,0.12); }
+    .b-new-tab {
+      width: 26px; height: 26px; margin-bottom: 2px;
+      border: none; background: transparent; border-radius: 50%;
+      font-size: 16px; cursor: pointer; color: #3c4043;
+    }
+    .b-new-tab:hover { background: rgba(0,0,0,0.08); }
+
+    .browser-nav {
+      background: #ffffff;
+      border-bottom: 1px solid #e0e2e6;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .nav-btn {
+      width: 28px; height: 28px;
+      border: none; background: transparent; border-radius: 50%;
+      cursor: pointer; font-size: 14px; color: #5f6368;
+      display: grid; place-items: center;
+    }
+    .nav-btn:hover { background: #f1f3f4; }
+    .url-bar {
+      flex: 1;
+      height: 32px;
+      border-radius: 999px;
+      border: 1px solid #dfe1e5;
+      background: #f1f3f4;
+      padding: 0 14px;
+      font-size: 13px;
+      color: #202124;
+      outline: none;
+      user-select: text;
+    }
+    .url-bar:focus { background: #fff; border-color: #4285f4; box-shadow: 0 1px 4px rgba(66,133,244,0.25); }
+
+    .browser-viewport {
+      flex: 1;
+      overflow-y: auto;
+      position: relative;
+      background: #fff;
+    }
+    .browser-viewport iframe {
+      width: 100%; height: 100%; border: none; display: block;
+    }
+
+    /* Banger Search Engine Home (Google-inspired) */
+    .banger-home {
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 20px 60px;
+    }
+    .banger-logo {
+      font-size: 68px;
+      font-weight: 700;
+      letter-spacing: -2px;
+      margin-bottom: 22px;
+      font-family: "Product Sans", Arial, sans-serif;
+    }
+    .banger-logo span:nth-child(1) { color: #4285F4; }
+    .banger-logo span:nth-child(2) { color: #EA4335; }
+    .banger-logo span:nth-child(3) { color: #FBBC05; }
+    .banger-logo span:nth-child(4) { color: #4285F4; }
+    .banger-logo span:nth-child(5) { color: #34A853; }
+    .banger-logo span:nth-child(6) { color: #EA4335; }
+
+    .banger-search-box {
+      width: 100%;
+      max-width: 560px;
+      height: 46px;
+      border: 1px solid #dfe1e5;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      gap: 10px;
+      background: #fff;
+      transition: box-shadow 0.15s;
+    }
+    .banger-search-box:hover, .banger-search-box:focus-within {
+      box-shadow: 0 1px 6px rgba(32,33,36,0.28);
+      border-color: transparent;
+    }
+    .banger-search-box input {
+      flex: 1;
+      border: none;
+      outline: none;
+      font-size: 16px;
+      color: #202124;
+      user-select: text;
+    }
+    .banger-btns {
+      margin-top: 22px;
+      display: flex;
+      gap: 12px;
+    }
+    .banger-btn {
+      background: #f8f9fa;
+      border: 1px solid #f8f9fa;
+      border-radius: 4px;
+      color: #3c4043;
+      font-size: 14px;
+      padding: 9px 18px;
+      cursor: pointer;
+    }
+    .banger-btn:hover { border-color: #dadce0; box-shadow: 0 1px 1px rgba(0,0,0,0.08); }
+
+    .banger-shortcuts {
+      margin-top: 32px;
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .banger-sc {
+      width: 82px;
+      padding: 10px 6px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      color: #3c4043;
+      text-align: center;
+    }
+    .banger-sc:hover { background: #f1f3f4; }
+    .banger-sc-icon {
+      width: 42px; height: 42px;
+      border-radius: 50%;
+      background: #f1f3f4;
+      display: grid; place-items: center;
+      font-size: 18px;
+    }
+
+    /* Banger SERP (Search Results Page) */
+    .banger-serp-header {
+      padding: 14px 22px;
+      border-bottom: 1px solid #ebebeb;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .banger-logo-sm { font-size: 26px; font-weight: 700; letter-spacing: -1px; cursor: pointer; }
+    .banger-logo-sm span:nth-child(1) { color: #4285F4; }
+    .banger-logo-sm span:nth-child(2) { color: #EA4335; }
+    .banger-logo-sm span:nth-child(3) { color: #FBBC05; }
+    .banger-logo-sm span:nth-child(4) { color: #4285F4; }
+    .banger-logo-sm span:nth-child(5) { color: #34A853; }
+    .banger-logo-sm span:nth-child(6) { color: #EA4335; }
+
+    .banger-serp-body {
+      max-width: 700px;
+      padding: 18px 24px 40px;
+    }
+    .google-bridge-card {
+      background: #f8f9fa;
+      border: 1px solid #dadce0;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .google-open-btn {
+      background: #1a73e8;
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .google-open-btn:hover { background: #1557b0; }
+
+    .serp-item { margin-bottom: 22px; }
+    .serp-cite { font-size: 12px; color: #202124; margin-bottom: 3px; }
+    .serp-title {
+      font-size: 19px;
+      color: #1a0dab;
+      text-decoration: none;
+      cursor: pointer;
+      display: inline-block;
+      margin-bottom: 4px;
+    }
+    .serp-title:hover { text-decoration: underline; }
+    .serp-snippet { font-size: 14px; color: #4d5156; line-height: 1.5; }
+
+    /* ================= TERMINAL APP ================= */
+    .terminal-wrap {
+      flex: 1;
+      background: #101218;
+      color: #d8dee9;
+      font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+      font-size: 13px;
+      padding: 12px 14px;
+      overflow-y: auto;
+      line-height: 1.5;
+      cursor: text;
+    }
+    .term-line { white-space: pre-wrap; word-break: break-word; }
+    .term-prompt { color: #88c0d0; font-weight: 600; }
+    .term-input-row { display: flex; align-items: center; gap: 6px; }
+    .term-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #eceff4;
+      font-family: inherit;
+      font-size: inherit;
+      user-select: text;
+    }
+
+    /* ================= FILES & NOTES ================= */
+    .files-wrap {
+      flex: 1;
+      padding: 16px;
+      background: #181a22;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+      grid-auto-rows: max-content;
+      gap: 12px;
+      overflow-y: auto;
+    }
+    .file-card {
+      padding: 10px 6px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-align: center;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .file-card:hover { background: rgba(255,255,255,0.08); }
+    .file-card .f-ico { font-size: 30px; }
+
+    .notes-area {
+      flex: 1;
+      width: 100%;
+      background: #1b1d26;
+      color: #eef0f7;
+      border: none;
+      outline: none;
+      padding: 14px;
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 1.6;
+      resize: none;
+      user-select: text;
+    }
+  </style>
+</head>
+<body>
+  <div id="desktop">
+    <!-- Top GNOME-style Panel -->
+    <div id="top-panel">
+      <div class="panel-btn" id="activities-btn">🐧 Activities</div>
+      <div class="panel-btn" id="clock">--:--</div>
+      <div class="panel-btn" id="sys-btn">📶 🔊 🔋 ▾</div>
+    </div>
+
+    <!-- System Settings Popover -->
+    <div id="sys-menu">
+      <h4>BangerOS Wallpaper</h4>
+      <div class="wp-grid">
+        <div class="wp-swatch" style="background: linear-gradient(135deg, #3b2d7a, #0f6b75)" data-wp="0"></div>
+        <div class="wp-swatch" style="background: linear-gradient(135deg, #e95420, #77216f)" data-wp="1"></div>
+        <div class="wp-swatch" style="background: linear-gradient(135deg, #134e5e, #71b280)" data-wp="2"></div>
+      </div>
+    </div>
+
+    <!-- Desktop Icons -->
+    <div id="desktop-icons">
+      <div class="d-icon" data-app="browser">
+        <div class="glyph" style="background: linear-gradient(135deg, #4285F4, #34A853)">🌐</div>
+        <span>Banger</span>
+      </div>
+      <div class="d-icon" data-app="terminal">
+        <div class="glyph" style="background: linear-gradient(135deg, #2e3440, #4c566a)">>_</div>
+        <span>Terminal</span>
+      </div>
+      <div class="d-icon" data-app="files">
+        <div class="glyph" style="background: linear-gradient(135deg, #e5a50a, #f5c211)">📁</div>
+        <span>Files</span>
+      </div>
+      <div class="d-icon" data-app="notes">
+        <div class="glyph" style="background: linear-gradient(135deg, #613583, #9141ac)">📝</div>
+        <span>Notes</span>
+      </div>
+    </div>
+
+    <!-- Windows Container -->
+    <div id="windows-layer"></div>
+
+    <!-- Activities App Drawer -->
+    <div id="app-drawer">
+      <div style="font-size: 20px; font-weight: 600; opacity: 0.9;">BangerOS Applications</div>
+      <div class="drawer-grid">
+        <div class="drawer-card" data-app="browser">
+          <div class="glyph" style="background: linear-gradient(135deg, #4285F4, #34A853)">🌐</div>
+          <span>Banger Browser</span>
+        </div>
+        <div class="drawer-card" data-app="terminal">
+          <div class="glyph" style="background: linear-gradient(135deg, #2e3440, #4c566a)">>_</div>
+          <span>Terminal</span>
+        </div>
+        <div class="drawer-card" data-app="files">
+          <div class="glyph" style="background: linear-gradient(135deg, #e5a50a, #f5c211)">📁</div>
+          <span>Files</span>
+        </div>
+        <div class="drawer-card" data-app="notes">
+          <div class="glyph" style="background: linear-gradient(135deg, #613583, #9141ac)">📝</div>
+          <span>Notes</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Linux Dock -->
+    <div id="dock">
+      <div class="dock-item" data-app="browser" title="Banger Browser" style="background: linear-gradient(135deg, #4285F4, #34A853)">🌐</div>
+      <div class="dock-item" data-app="terminal" title="Terminal" style="background: linear-gradient(135deg, #2e3440, #4c566a)">>_</div>
+      <div class="dock-item" data-app="files" title="Files" style="background: linear-gradient(135deg, #e5a50a, #f5c211)">📁</div>
+      <div class="dock-item" data-app="notes" title="Notes" style="background: linear-gradient(135deg, #613583, #9141ac)">📝</div>
+      <div class="dock-sep"></div>
+      <div class="dock-item" id="dock-apps-btn" title="Show Applications" style="background: rgba(255,255,255,0.12)">⋮⋮⋮</div>
+    </div>
+  </div>
+
+  <script>
+    // ================= UTILITIES =================
+    const esc = (str) => String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+
+    // Clock
+    function updateClock() {
+      const now = new Date();
+      const opts = { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false };
+      document.getElementById("clock").textContent = now.toLocaleDateString("en-US", opts).replace(",", "");
+    }
+    updateClock();
+    setInterval(updateClock, 10000);
+
+    // Wallpapers
+    const wallpapers = [
+      "radial-gradient(circle at 20% 25%, #3b2d7a 0%, transparent 45%), radial-gradient(circle at 80% 70%, #0f6b75 0%, transparent 50%), linear-gradient(135deg, #0d101c 0%, #1a1530 50%, #0b1b26 100%)",
+      "radial-gradient(circle at 30% 30%, #e95420 0%, transparent 55%), radial-gradient(circle at 80% 80%, #77216f 0%, transparent 60%), linear-gradient(135deg, #2c001e 0%, #5e2750 100%)",
+      "radial-gradient(circle at 75% 25%, #71b280 0%, transparent 50%), linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%)"
+    ];
+    document.querySelectorAll(".wp-swatch").forEach(el => {
+      el.addEventListener("click", () => {
+        document.documentElement.style.setProperty("--wallpaper", wallpapers[el.dataset.wp]);
+        document.getElementById("sys-menu").classList.remove("open");
+      });
+    });
+
+    // Menus & Drawer
+    const sysBtn = document.getElementById("sys-btn");
+    const sysMenu = document.getElementById("sys-menu");
+    sysBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      sysMenu.classList.toggle("open");
+    });
+
+    const drawer = document.getElementById("app-drawer");
+    const toggleDrawer = () => drawer.classList.toggle("open");
+    document.getElementById("activities-btn").addEventListener("click", toggleDrawer);
+    document.getElementById("dock-apps-btn").addEventListener("click", toggleDrawer);
+    drawer.addEventListener("click", (e) => {
+      if (e.target === drawer) drawer.classList.remove("open");
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!sysMenu.contains(e.target) && e.target !== sysBtn) sysMenu.classList.remove("open");
+      if (!e.target.closest(".d-icon")) {
+        document.querySelectorAll(".d-icon").forEach(i => i.classList.remove("selected"));
+      }
+    });
+
+    // ================= WINDOW MANAGER =================
+    const windowsLayer = document.getElementById("windows-layer");
+    let zCounter = 100;
+    let winIdCounter = 0;
+    const openWindows = new Map(); // id -> { app, el }
+
+    function updateDockIndicators() {
+      document.querySelectorAll(".dock-item[data-app]").forEach(item => {
+        const app = item.dataset.app;
+        const isRunning = Array.from(openWindows.values()).some(w => w.app === app);
+        item.classList.toggle("running", isRunning);
+      });
+    }
+
+    function focusWindow(winEl) {
+      winEl.style.zIndex = ++zCounter;
+    }
+
+    function createWindow({ app, title, icon, width = 760, height = 500, x, y, buildContent }) {
+      const id = ++winIdCounter;
+      const win = document.createElement("div");
+      win.className = "window";
+
+      const maxW = window.innerWidth - 40;
+      const maxH = window.innerHeight - 95;
+      const w = Math.min(width, maxW);
+      const h = Math.min(height, maxH);
+      const left = x ?? Math.max(20, (window.innerWidth - w) / 2 + ((id % 5) * 22 - 40));
+      const top = y ?? Math.max(14, (window.innerHeight - 32 - h) / 2 + ((id % 5) * 18 - 30));
+
+      win.style.width = w + "px";
+      win.style.height = h + "px";
+      win.style.left = left + "px";
+      win.style.top = top + "px";
+      win.style.zIndex = ++zCounter;
+
+      win.innerHTML = `
+        <div class="win-titlebar">
+          <div class="win-title"><span>${icon}</span><span class="win-title-text">${esc(title)}</span></div>
+          <div class="win-controls">
+            <button class="win-ctrl ctrl-min" title="Minimize">—</button>
+            <button class="win-ctrl ctrl-max" title="Maximize">□</button>
+            <button class="win-ctrl ctrl-close" title="Close">✕</button>
+          </div>
+        </div>
+        <div class="win-body"></div>
+        <div class="win-resize"></div>
+      `;
+
+      const titlebar = win.querySelector(".win-titlebar");
+      const body = win.querySelector(".win-body");
+      const resizeHandle = win.querySelector(".win-resize");
+
+      win.addEventListener("mousedown", () => focusWindow(win));
+
+      // Controls
+      win.querySelector(".ctrl-min").addEventListener("click", (e) => {
+        e.stopPropagation();
+        win.classList.add("minimized");
+      });
+      win.querySelector(".ctrl-max").addEventListener("click", (e) => {
+        e.stopPropagation();
+        win.classList.toggle("maximized");
+      });
+      titlebar.addEventListener("dblclick", () => win.classList.toggle("maximized"));
+      win.querySelector(".ctrl-close").addEventListener("click", (e) => {
+        e.stopPropagation();
+        win.remove();
+        openWindows.delete(id);
+        updateDockIndicators();
+      });
+
+      // Dragging
+      let dragState = null;
+      titlebar.addEventListener("mousedown", (e) => {
+        if (e.target.closest(".win-controls") || win.classList.contains("maximized")) return;
+        dragState = {
+          startX: e.clientX,
+          startY: e.clientY,
+          origLeft: parseInt(win.style.left, 10),
+          origTop: parseInt(win.style.top, 10)
+        };
+        document.body.classList.add("interacting");
+      });
+
+      // Resizing
+      let resizeState = null;
+      resizeHandle.addEventListener("mousedown", (e) => {
+        if (win.classList.contains("maximized")) return;
+        e.stopPropagation();
+        resizeState = {
+          startX: e.clientX,
+          startY: e.clientY,
+          origW: win.offsetWidth,
+          origH: win.offsetHeight
+        };
+        document.body.classList.add("interacting");
+      });
+
+      const onMouseMove = (e) => {
+        if (dragState) {
+          win.style.left = Math.max(-win.offsetWidth + 80, dragState.origLeft + (e.clientX - dragState.startX)) + "px";
+          win.style.top = Math.max(0, dragState.origTop + (e.clientY - dragState.startY)) + "px";
+        } else if (resizeState) {
+          win.style.width = Math.max(320, resizeState.origW + (e.clientX - resizeState.startX)) + "px";
+          win.style.height = Math.max(220, resizeState.origH + (e.clientY - resizeState.startY)) + "px";
+        }
+      };
+
+      const onMouseUp = () => {
+        if (dragState || resizeState) {
+          dragState = null;
+          resizeState = null;
+          document.body.classList.remove("interacting");
+        }
+      };
+
+      window.addEventListener("mousemove", onMouseMove);
+      window.addEventListener("mouseup", onMouseUp);
+
+      windowsLayer.appendChild(win);
+      openWindows.set(id, { app, el: win });
+      updateDockIndicators();
+
+      buildContent(body, win);
+      return { id, win };
+    }
+
+    // ================= BANGER BROWSER & SEARCH =================
+    function openBrowser(initialQuery = null) {
+      createWindow({
+        app: "browser",
+        title: "Banger Browser",
+        icon: "🌐",
+        width: 880,
+        height: 560,
+        buildContent: (body, win) => {
+          body.innerHTML = `
+            <div class="browser-shell">
+              <div class="browser-tabs">
+                <button class="b-new-tab" title="New Tab">+</button>
+              </div>
+              <div class="browser-nav">
+                <button class="nav-btn" data-act="back" title="Back">←</button>
+                <button class="nav-btn" data-act="home" title="Banger Home">🏠</button>
+                <input class="url-bar" type="text" placeholder="Search with Banger or enter URL (e.g. https://en.m.wikipedia.org)..." />
+                <button class="nav-btn" data-act="go" title="Go">↵</button>
+              </div>
+              <div class="browser-viewport"></div>
+            </div>
+          `;
+
+          const tabsBar = body.querySelector(".browser-tabs");
+          const newTabBtn = body.querySelector(".b-new-tab");
+          const urlBar = body.querySelector(".url-bar");
+          const viewport = body.querySelector(".browser-viewport");
+          const titleEl = win.querySelector(".win-title-text");
+
+          let tabs = [];
+          let activeTabId = null;
+          let tabCounter = 0;
+
+          function renderTabs() {
+            tabsBar.querySelectorAll(".b-tab").forEach(t => t.remove());
+            tabs.forEach(tab => {
+              const el = document.createElement("div");
+              el.className = "b-tab" + (tab.id === activeTabId ? " active" : "");
+              el.innerHTML = `<span class="b-tab-title">${esc(tab.title)}</span><button class="b-tab-close">✕</button>`;
+              el.addEventListener("click", (e) => {
+                if (e.target.classList.contains("b-tab-close")) {
+                  closeTab(tab.id);
+                } else {
+                  switchTab(tab.id);
+                }
+              });
+              tabsBar.insertBefore(el, newTabBtn);
+            });
+          }
+
+          function addTab(mode = "home", value = "") {
+            const id = ++tabCounter;
+            const tab = { id, title: "Banger", mode, value, history: [] };
+            tabs.push(tab);
+            switchTab(id);
+            if (mode === "search" && value) runBangerSearch(tab, value);
+            if (mode === "url" && value) loadUrlInTab(tab, value);
+            return tab;
+          }
+
+          function closeTab(id) {
+            if (tabs.length === 1) {
+              // Reset last tab to Banger home
+              tabs[0].mode = "home";
+              tabs[0].value = "";
+              tabs[0].title = "Banger";
+              switchTab(tabs[0].id);
+              return;
+            }
+            const idx = tabs.findIndex(t => t.id === id);
+            tabs.splice(idx, 1);
+            if (activeTabId === id) {
+              switchTab(tabs[Math.max(0, idx - 1)].id);
+            } else {
+              renderTabs();
+            }
+          }
+
+          function switchTab(id) {
+            activeTabId = id;
+            const tab = tabs.find(t => t.id === id);
+            if (!tab) return;
+            titleEl.textContent = `${tab.title} — Banger Browser`;
+            urlBar.value = tab.mode === "home" ? "banger://home"
+              : tab.mode === "search" ? `banger://search?q=${tab.value}`
+              : tab.value;
+            renderTabs();
+            renderViewport(tab);
+          }
+
+          function renderBangerLogo(cls = "banger-logo") {
+            return `<div class="${cls}"><span>B</span><span>a</span><span>n</span><span>g</span><span>e</span><span>r</span></div>`;
+          }
+
+          function renderViewport(tab) {
+            if (tab.mode === "home") {
+              viewport.innerHTML = `
+                <div class="banger-home">
+                  ${renderBangerLogo("banger-logo")}
+                  <form class="banger-search-box" id="banger-home-form">
+                    <span style="color:#9aa0a6">🔍</span>
+                    <input type="text" id="banger-home-input" placeholder="Search Banger or type a URL..." autofocus />
+                    <span title="Totally real voice search" style="cursor:pointer">🎙️</span>
+                  </form>
+                  <div class="banger-btns">
+                    <button class="banger-btn" id="btn-bsearch">Banger Search</button>
+                    <button class="banger-btn" id="btn-blucky">I'm Feeling Banger</button>
+                  </div>
+                  <div class="banger-shortcuts">
+                    <div class="banger-sc" data-url="https://en.m.wikipedia.org"><div class="banger-sc-icon">📚</div><span>Wikipedia</span></div>
+                    <div class="banger-sc" data-q="Linux operating system"><div class="banger-sc-icon">🐧</div><span>Linux</span></div>
+                    <div class="banger-sc" data-ext="https://www.google.com"><div class="banger-sc-icon">🔎</div><span>Google.com</span></div>
+                    <div class="banger-sc" data-url="https://example.org"><div class="banger-sc-icon">🌍</div><span>Example.org</span></div>
+                  </div>
+                </div>
+              `;
+              const inp = viewport.querySelector("#banger-home-input");
+              const submit = () => {
+                const q = inp.value.trim();
+                if (!q) return;
+                navigateInput(tab, q);
+              };
+              viewport.querySelector("#banger-home-form").addEventListener("submit", (e) => { e.preventDefault(); submit(); });
+              viewport.querySelector("#btn-bsearch").addEventListener("click", submit);
+              viewport.querySelector("#btn-blucky").addEventListener("click", () => {
+                const q = inp.value.trim() || "banger memes";
+                window.open("https://www.google.com/search?btnI=1&q=" + encodeURIComponent(q), "_blank", "noopener");
+              });
+              viewport.querySelectorAll(".banger-sc").forEach(sc => {
+                sc.addEventListener("click", () => {
+                  if (sc.dataset.url) loadUrlInTab(tab, sc.dataset.url);
+                  else if (sc.dataset.q) runBangerSearch(tab, sc.dataset.q);
+                  else if (sc.dataset.ext) window.open(sc.dataset.ext, "_blank", "noopener");
+                });
+              });
+            } else if (tab.mode === "search") {
+              viewport.innerHTML = tab.html || `<div style="padding:30px">Searching Banger...</div>`;
+              wireSerpEvents(tab);
+            } else if (tab.mode === "url") {
+              viewport.innerHTML = `
+                <div style="display:flex;flex-direction:column;height:100%;">
+                  <div style="background:#f1f3f4;padding:5px 12px;font-size:11px;color:#5f6368;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e0e2e6;">
+                    <span>Loading in sandboxed iframe. If a site blocks embedding, open it externally.</span>
+                    <a href="${esc(tab.value)}" target="_blank" rel="noopener" style="color:#1a73e8;text-decoration:none;font-weight:500;">Open in real tab ↗</a>
+                  </div>
+                  <iframe src="${esc(tab.value)}" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+                </div>
+              `;
+            }
+          }
+
+          function wireSerpEvents(tab) {
+            const form = viewport.querySelector("#banger-serp-form");
+            if (form) {
+              form.addEventListener("submit", (e) => {
+                e.preventDefault();
+                const val = viewport.querySelector("#banger-serp-input").value.trim();
+                if (val) runBangerSearch(tab, val);
+              });
+            }
+            const logo = viewport.querySelector(".banger-logo-sm");
+            if (logo) logo.addEventListener("click", () => {
+              tab.mode = "home"; tab.title = "Banger"; switchTab(tab.id);
+            });
+            viewport.querySelectorAll(".serp-open-inner").forEach(link => {
+              link.addEventListener("click", (e) => {
+                e.preventDefault();
+                loadUrlInTab(tab, link.dataset.url);
+              });
+            });
+          }
+
+          async function runBangerSearch(tab, query) {
+            tab.history.push({ mode: tab.mode, value: tab.value, title: tab.title });
+            tab.mode = "search";
+            tab.value = query;
+            tab.title = `${query} - Banger`;
+
+            const googleUrl = "https://www.google.com/search?q=" + encodeURIComponent(query);
+            const headerHtml = `
+              <div class="banger-serp-header">
+                ${renderBangerLogo("banger-logo-sm")}
+                <form class="banger-search-box" id="banger-serp-form" style="height:40px;max-width:500px;">
+                  <input type="text" id="banger-serp-input" value="${esc(query)}" />
+                  <button type="submit" style="border:none;background:none;cursor:pointer;font-size:15px;">🔍</button>
+                </form>
+              </div>
+              <div class="banger-serp-body">
+                <div class="google-bridge-card">
+                  <div>
+                    <div style="font-weight:600;font-size:14px;color:#202124;">Search "${esc(query)}" on Google</div>
+                    <div style="font-size:12px;color:#5f6368;">Google blocks direct iframe embedding, so click here for full Google results (iykyk).</div>
+                  </div>
+                  <a class="google-open-btn" href="${esc(googleUrl)}" target="_blank" rel="noopener">Open Google Results ↗</a>
+                </div>
+                <div id="serp-results"><div style="color:#5f6368;font-size:14px;">Fetching live results...</div></div>
+              </div>
+            `;
+            tab.html = headerHtml;
+            switchTab(tab.id);
+
+            // Fetch real CORS-friendly results from Wikipedia + Hacker News so Banger works live!
+            let itemsHtml = "";
+            try {
+              const [wikiRes, hnRes] = await Promise.allSettled([
+                fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=5&srsearch=${encodeURIComponent(query)}`).then(r => r.json()),
+                fetch(`https://hn.algolia.com/api/v1/search?hitsPerPage=3&query=${encodeURIComponent(query)}`).then(r => r.json())
+              ]);
+
+              if (wikiRes.status === "fulfilled" && wikiRes.value?.query?.search?.length) {
+                for (const item of wikiRes.value.query.search) {
+                  const pageUrl = `https://en.m.wikipedia.org/wiki/${encodeURIComponent(item.title.replace(/ /g, "_"))}`;
+                  const cleanSnippet = item.snippet.replace(/<[^>]+>/g, "");
+                  itemsHtml += `
+                    <div class="serp-item">
+                      <div class="serp-cite">https://en.wikipedia.org › wiki › ${esc(item.title)}</div>
+                      <a class="serp-title serp-open-inner" href="#" data-url="${esc(pageUrl)}">${esc(item.title)} — Wikipedia</a>
+                      <div class="serp-snippet">${esc(cleanSnippet)}...</div>
+                    </div>
+                  `;
+                }
+              }
+
+              if (hnRes.status === "fulfilled" && hnRes.value?.hits?.length) {
+                for (const hit of hnRes.value.hits) {
+                  const url = hit.url || `https://news.ycombinator.com/item?id=${hit.objectID}`;
+                  itemsHtml += `
+                    <div class="serp-item">
+                      <div class="serp-cite">${esc(url)}</div>
+                      <a class="serp-title" href="${esc(url)}" target="_blank" rel="noopener">${esc(hit.title || "Discussion")}</a>
+                      <div class="serp-snippet">Hacker News discussion · ${hit.points ?? 0} points · ${hit.num_comments ?? 0} comments</div>
+                    </div>
+                  `;
+                }
+              }
+            } catch (_) {}
+
+            if (!itemsHtml) {
+              itemsHtml = `
+                <div class="serp-item">
+                  <div class="serp-cite">https://www.google.com/search?q=${esc(query)}</div>
+                  <a class="serp-title" href="${esc(googleUrl)}" target="_blank" rel="noopener">${esc(query)} - Google Search</a>
+                  <div class="serp-snippet">No live local snippets found (or offline). Click above to view full results directly on Google!</div>
+                </div>
+              `;
+            }
+
+            if (tab.mode === "search" && tab.value === query) {
+              tab.html = headerHtml.replace('<div id="serp-results"><div style="color:#5f6368;font-size:14px;">Fetching live results...</div></div>', `<div id="serp-results">${itemsHtml}</div>`);
+              if (activeTabId === tab.id) {
+                const container = viewport.querySelector("#serp-results");
+                if (container) {
+                  container.innerHTML = itemsHtml;
+                  wireSerpEvents(tab);
+                }
+              }
+            }
+          }
+
+          function loadUrlInTab(tab, rawUrl) {
+            const url = /^https?:\/\//i.test(rawUrl) ? rawUrl : "https://" + rawUrl;
+            tab.history.push({ mode: tab.mode, value: tab.value, title: tab.title });
+            tab.mode = "url";
+            tab.value = url;
+            try { tab.title = new URL(url).hostname; } catch { tab.title = url; }
+            switchTab(tab.id);
+          }
+
+          function navigateInput(tab, input) {
+            const val = input.trim();
+            if (!val) return;
+            if (val === "banger://home") {
+              tab.mode = "home"; tab.title = "Banger"; switchTab(tab.id);
+            } else if (/^https?:\/\//i.test(val) || /^[\w-]+\.[a-z]{2,}(\/.*)?$/i.test(val)) {
+              loadUrlInTab(tab, val);
+            } else {
+              runBangerSearch(tab, val);
+            }
+          }
+
+          // Top nav bar events
+          newTabBtn.addEventListener("click", () => addTab("home"));
+          body.querySelector('[data-act="home"]').addEventListener("click", () => {
+            const tab = tabs.find(t => t.id === activeTabId);
+            tab.mode = "home"; tab.title = "Banger"; switchTab(tab.id);
+          });
+          body.querySelector('[data-act="back"]').addEventListener("click", () => {
+            const tab = tabs.find(t => t.id === activeTabId);
+            const prev = tab.history.pop();
+            if (prev) {
+              tab.mode = prev.mode; tab.value = prev.value; tab.title = prev.title;
+              if (tab.mode === "search") runBangerSearch(tab, tab.value);
+              else switchTab(tab.id);
+            }
+          });
+          const go = () => {
+            const tab = tabs.find(t => t.id === activeTabId);
+            navigateInput(tab, urlBar.value);
+          };
+          body.querySelector('[data-act="go"]').addEventListener("click", go);
+          urlBar.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+
+          if (initialQuery) addTab("search", initialQuery);
+          else addTab("home");
+        }
+      });
+    }
+
+    // ================= TERMINAL APP =================
+    function openTerminal() {
+      createWindow({
+        app: "terminal",
+        title: "user@bangeros: ~",
+        icon: ">_",
+        width: 620,
+        height: 400,
+        buildContent: (body) => {
+          body.innerHTML = `<div class="terminal-wrap"></div>`;
+          const term = body.querySelector(".terminal-wrap");
+          const history = [];
+          let histIdx = 0;
+
+          const files = {
+            "readme.txt": "Welcome to BangerOS Linux!\nType 'open banger' to launch the Banger Browser, or 'search linux' to query Banger.",
+            "secret.txt": "iykyk: Banger is totally not Google in disguise."
+          };
+
+          function print(text, color = null) {
+            const div = document.createElement("div");
+            div.className = "term-line";
+            if (color) div.style.color = color;
+            div.textContent = text;
+            term.appendChild(div);
+          }
+
+          function addPrompt() {
+            const row = document.createElement("div");
+            row.className = "term-input-row";
+            row.innerHTML = `<span class="term-prompt">user@bangeros:~$</span><input class="term-input" type="text" spellcheck="false" />`;
+            term.appendChild(row);
+            const inp = row.querySelector(".term-input");
+            inp.focus();
+            term.scrollTop = term.scrollHeight;
+
+            inp.addEventListener("keydown", (e) => {
+              if (e.key === "ArrowUp") {
+                e.preventDefault();
+                if (histIdx > 0) inp.value = history[--histIdx];
+              } else if (e.key === "ArrowDown") {
+                e.preventDefault();
+                if (histIdx < history.length - 1) inp.value = history[++histIdx];
+                else { histIdx = history.length; inp.value = ""; }
+              } else if (e.key === "Enter") {
+                const cmd = inp.value.trim();
+                inp.disabled = true;
+                if (cmd) {
+                  history.push(cmd);
+                  histIdx = history.length;
+                  runCmd(cmd);
+                }
+                addPrompt();
+              }
+            });
+          }
+
+          function runCmd(raw) {
+            const [cmd, ...args] = raw.split(/\s+/);
+            const rest = args.join(" ");
+            switch (cmd.toLowerCase()) {
+              case "help":
+                print("Commands: help, neofetch, ls, cat <file>, whoami, date, open <app>, search <query>, clear");
+                break;
+              case "whoami":
+                print("user");
+                break;
+              case "date":
+                print(new Date().toString());
+                break;
+              case "ls":
+                print("Desktop  Documents  Downloads  readme.txt  secret.txt", "#a3be8c");
+                break;
+              case "cat":
+                if (files[rest]) print(files[rest]);
+                else print(`cat: ${rest || "(empty)"}: No such file`, "#bf616a");
+                break;
+              case "neofetch":
+                print([
+                  "   .--.      user@bangeros",
+                  "  |o_o |     -------------",
+                  "  |:_/ |     OS: BangerOS 26.04 LTS x86_64",
+                  " //   \\ \\    Kernel: Web-Linux 6.12-banger",
+                  "(|     | )   DE: BangerGNOME",
+                  "/'\\_   _/`\\  Browser: Banger Search Engine",
+                  "\\___)=(___/  Shell: bsh 5.2"
+                ].join("\n"), "#88c0d0");
+                break;
+              case "open":
+                if (!rest) print("Usage: open [banger|files|notes|terminal]");
+                else if (rest === "banger" || rest === "browser") openBrowser();
+                else launchApp(rest);
+                break;
+              case "search":
+                if (!rest) print("Usage: search <query>");
+                else openBrowser(rest);
+                break;
+              case "clear":
+                term.innerHTML = "";
+                break;
+              default:
+                print(`bsh: ${cmd}: command not found (try 'help')`, "#bf616a");
+            }
+          }
+
+          term.addEventListener("click", () => {
+            const active = term.querySelector(".term-input:not(:disabled)");
+            if (active) active.focus();
+          });
+
+          print("BangerOS Linux Shell — type 'help' or 'neofetch'.", "#81a1c1");
+          addPrompt();
+        }
+      });
+    }
+
+    // ================= FILES & NOTES APPS =================
+    function openFiles() {
+      createWindow({
+        app: "files",
+        title: "Files — /home/user",
+        icon: "📁",
+        width: 560,
+        height: 380,
+        buildContent: (body) => {
+          body.innerHTML = `
+            <div class="files-wrap">
+              <div class="file-card" data-open="browser"><div class="f-ico">🌐</div><span>Banger.desktop</span></div>
+              <div class="file-card" data-open="terminal"><div class="f-ico">⚙️</div><span>Terminal.desktop</span></div>
+              <div class="file-card" data-open="notes"><div class="f-ico">📄</div><span>readme.txt</span></div>
+              <div class="file-card"><div class="f-ico">📁</div><span>Documents</span></div>
+              <div class="file-card"><div class="f-ico">📁</div><span>Downloads</span></div>
+              <div class="file-card"><div class="f-ico">🖼️</div><span>wallpaper.png</span></div>
+            </div>
+          `;
+          body.querySelectorAll(".file-card[data-open]").forEach(c => {
+            c.addEventListener("dblclick", () => launchApp(c.dataset.open));
+          });
+        }
+      });
+    }
+
+    function openNotes() {
+      createWindow({
+        app: "notes",
+        title: "Notes",
+        icon: "📝",
+        width: 460,
+        height: 360,
+        buildContent: (body) => {
+          const saved = localStorage.getItem("bangeros_notes") ?? "Welcome to BangerOS Linux!\n\n- Double-click desktop icons or single-click the dock.\n- Try searching on Banger Browser.";
+          body.innerHTML = `<textarea class="notes-area" placeholder="Write something..."></textarea>`;
+          const ta = body.querySelector("textarea");
+          ta.value = saved;
+          ta.addEventListener("input", () => localStorage.setItem("bangeros_notes", ta.value));
+        }
+      });
+    }
+
+    // ================= APP LAUNCHER =================
+    function launchApp(app) {
+      drawer.classList.remove("open");
+      // If minimized window exists for non-browser apps, restore it
+      if (app !== "browser") {
+        for (const w of openWindows.values()) {
+          if (w.app === app && w.el.classList.contains("minimized")) {
+            w.el.classList.remove("minimized");
+            focusWindow(w.el);
+            return;
+          }
+        }
+      }
+      if (app === "browser") openBrowser();
+      else if (app === "terminal") openTerminal();
+      else if (app === "files") openFiles();
+      else if (app === "notes") openNotes();
+    }
+
+    // Desktop icon clicks (single click selects, double click opens)
+    document.querySelectorAll(".d-icon").forEach(icon => {
+      icon.addEventListener("click", (e) => {
+        e.stopPropagation();
+        document.querySelectorAll(".d-icon").forEach(i => i.classList.remove("selected"));
+        icon.classList.add("selected");
+      });
+      icon.addEventListener("dblclick", () => launchApp(icon.dataset.app));
+    });
+
+    // Dock & App Drawer single clicks
+    document.querySelectorAll(".dock-item[data-app], .drawer-card[data-app]").forEach(el => {
+      el.addEventListener("click", () => launchApp(el.dataset.app));
+    });
+
+    // Open Banger Browser on boot
+    openBrowser();
+  </script>
+</body>
+</html>
+  
