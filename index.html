@@ -1029,93 +1029,14 @@
             });
           }
 
-          async function runBangerSearch(tab, query) {
+         function runBangerSearch(tab, query) {
+            const googleIframeUrl = "https://www.google.com/search?igu=1&q=" + encodeURIComponent(query);
             tab.history.push({ mode: tab.mode, value: tab.value, title: tab.title });
-            tab.mode = "search";
-            tab.value = query;
-            tab.title = `${query} - Banger`;
-
-            const googleUrl = "https://www.google.com/search?q=" + encodeURIComponent(query);
-            const headerHtml = `
-              <div class="banger-serp-header">
-                ${renderBangerLogo("banger-logo-sm")}
-                <form class="banger-search-box" id="banger-serp-form" style="height:40px;max-width:500px;">
-                  <input type="text" id="banger-serp-input" value="${esc(query)}" />
-                  <button type="submit" style="border:none;background:none;cursor:pointer;font-size:15px;">🔍</button>
-                </form>
-              </div>
-              <div class="banger-serp-body">
-                <div class="google-bridge-card">
-                  <div>
-                    <div style="font-weight:600;font-size:14px;color:#202124;">Search "${esc(query)}" on Google</div>
-                    <div style="font-size:12px;color:#5f6368;">Google blocks direct iframe embedding, so click here for full Google results (iykyk).</div>
-                  </div>
-                  <a class="google-open-btn" href="${esc(googleUrl)}" target="_blank" rel="noopener">Open Google Results ↗</a>
-                </div>
-                <div id="serp-results"><div style="color:#5f6368;font-size:14px;">Fetching live results...</div></div>
-              </div>
-            `;
-            tab.html = headerHtml;
+            tab.mode = "url";
+            tab.value = googleIframeUrl;
+            tab.title = `${query} — Banger`;
             switchTab(tab.id);
-
-            // Fetch real CORS-friendly results from Wikipedia + Hacker News so Banger works live!
-            let itemsHtml = "";
-            try {
-              const [wikiRes, hnRes] = await Promise.allSettled([
-                fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=5&srsearch=${encodeURIComponent(query)}`).then(r => r.json()),
-                fetch(`https://hn.algolia.com/api/v1/search?hitsPerPage=3&query=${encodeURIComponent(query)}`).then(r => r.json())
-              ]);
-
-              if (wikiRes.status === "fulfilled" && wikiRes.value?.query?.search?.length) {
-                for (const item of wikiRes.value.query.search) {
-                  const pageUrl = `https://en.m.wikipedia.org/wiki/${encodeURIComponent(item.title.replace(/ /g, "_"))}`;
-                  const cleanSnippet = item.snippet.replace(/<[^>]+>/g, "");
-                  itemsHtml += `
-                    <div class="serp-item">
-                      <div class="serp-cite">https://en.wikipedia.org › wiki › ${esc(item.title)}</div>
-                      <a class="serp-title serp-open-inner" href="#" data-url="${esc(pageUrl)}">${esc(item.title)} — Wikipedia</a>
-                      <div class="serp-snippet">${esc(cleanSnippet)}...</div>
-                    </div>
-                  `;
-                }
-              }
-
-              if (hnRes.status === "fulfilled" && hnRes.value?.hits?.length) {
-                for (const hit of hnRes.value.hits) {
-                  const url = hit.url || `https://news.ycombinator.com/item?id=${hit.objectID}`;
-                  itemsHtml += `
-                    <div class="serp-item">
-                      <div class="serp-cite">${esc(url)}</div>
-                      <a class="serp-title" href="${esc(url)}" target="_blank" rel="noopener">${esc(hit.title || "Discussion")}</a>
-                      <div class="serp-snippet">Hacker News discussion · ${hit.points ?? 0} points · ${hit.num_comments ?? 0} comments</div>
-                    </div>
-                  `;
-                }
-              }
-            } catch (_) {}
-
-            if (!itemsHtml) {
-              itemsHtml = `
-                <div class="serp-item">
-                  <div class="serp-cite">https://www.google.com/search?q=${esc(query)}</div>
-                  <a class="serp-title" href="${esc(googleUrl)}" target="_blank" rel="noopener">${esc(query)} - Google Search</a>
-                  <div class="serp-snippet">No live local snippets found (or offline). Click above to view full results directly on Google!</div>
-                </div>
-              `;
-            }
-
-            if (tab.mode === "search" && tab.value === query) {
-              tab.html = headerHtml.replace('<div id="serp-results"><div style="color:#5f6368;font-size:14px;">Fetching live results...</div></div>', `<div id="serp-results">${itemsHtml}</div>`);
-              if (activeTabId === tab.id) {
-                const container = viewport.querySelector("#serp-results");
-                if (container) {
-                  container.innerHTML = itemsHtml;
-                  wireSerpEvents(tab);
-                }
-              }
-            }
           }
-
           function loadUrlInTab(tab, rawUrl) {
             const url = /^https?:\/\//i.test(rawUrl) ? rawUrl : "https://" + rawUrl;
             tab.history.push({ mode: tab.mode, value: tab.value, title: tab.title });
