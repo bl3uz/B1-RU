@@ -726,9 +726,6 @@ YMMMUP^
       document.getElementById("d-mem").textContent = (2.1 + openWindows.size * 0.35).toFixed(1) + "G / 16G";
       document.getElementById("d-fps").textContent = fpsCounter;
     }
-    updateStats();
-    setInterval(updateStats, 1000);
-
     // Dashboard & Vol
     const dashPop = document.getElementById("dashboard-pop");
     document.getElementById("cobalt-btn").addEventListener("click", (e) => {
